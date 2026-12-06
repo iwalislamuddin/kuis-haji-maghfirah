@@ -1,0 +1,8 @@
+{
+  // Proyek Cloudflare Pages yang hanya meneruskan ke Worker "kuis-haji-maghfirah".
+  // Deploy: npm run deploy:pages (dari root proyek)
+  "name": "kuis-haji-maghfirah",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2026-11-01",
+  "services": [{ "binding": "KUIS", "service": "kuis-haji-maghfirah" }]
+}
