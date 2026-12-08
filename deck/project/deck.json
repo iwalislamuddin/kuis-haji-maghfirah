@@ -1,0 +1,64 @@
+{
+ "v": 5,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-05T07:13:57Z"
+ },
+ "lists": "css",
+ "format": {
+  "v": 1,
+  "shared": [
+   "project/deck.css"
+  ]
+ },
+ "title": "Kuis Tebak Istilah Haji - Reuni Alumni Haji Maghfirah Travel 2023",
+ "order": [
+  "cover",
+  "jabal-nur",
+  "rukun-islam",
+  "jabal-rahmah",
+  "bir-ali",
+  "zamzam",
+  "hajar-aswad",
+  "jumrah",
+  "miqat",
+  "mina",
+  "tawaf",
+  "gua-tsur",
+  "wukuf",
+  "tanah-suci",
+  "sai",
+  "tawaf-wada",
+  "tahallul",
+  "ihram",
+  "mabit",
+  "haji-mabrur",
+  "penutup"
+ ],
+ "cover": "cover",
+ "sections": {
+  "s1": {
+   "description": "Pembukaan dan cara bermain",
+   "start": "cover"
+  },
+  "s2": {
+   "description": "19 soal tebak istilah haji",
+   "start": "jabal-nur"
+  },
+  "s3": {
+   "description": "Penutup",
+   "start": "penutup"
+  }
+ },
+ "faces": {
+  "fredoka": {
+   "family": "Fredoka",
+   "href": "https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&display=swap"
+  },
+  "nunito": {
+   "family": "Nunito",
+   "href": "https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&display=swap"
+  }
+ },
+ "designSystems": []
+}
