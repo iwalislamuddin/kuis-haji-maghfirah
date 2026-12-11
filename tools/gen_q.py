@@ -10,7 +10,6 @@ OPTS = {
     "jabal-nur": ["Jabal Nur", "Jabal Rahmah", "Jabal Uhud", "Jabal Tsur"],
     "rukun-islam": ["Rukun Islam", "Rukun Iman", "Rukun Haji", "Rukun Shalat"],
     "jabal-rahmah": ["Jabal Rahmah", "Jabal Nur", "Jabal Magnet", "Jabal Uhud"],
-    "bir-ali": ["Bir Ali", "Sumur Zamzam", "Masjid Ali", "Bir Hasan"],
     "zamzam": ["Air Zamzam", "Air Wudhu", "Air Kautsar", "Air Mawar"],
     "hajar-aswad": ["Hajar Aswad", "Hijir Ismail", "Maqam Ibrahim", "Rukun Yamani"],
     "jumrah": ["Lempar Jumrah", "Sa’i", "Tawaf", "Tahallul"],
@@ -36,15 +35,11 @@ for pid, items, ans, notes in PUZ:
     others = opts[1:]; rng.shuffle(others)
     pos = POS[len(qs)]
     opts = others[:pos] + [ans] + others[pos:]
-    parts = []
-    pil = items[0].startswith("p:")
-    for k, it in enumerate(items):
-        if k and not pil:
-            parts.append('<p class="plus">+</p>')
-        parts.append(tile(it))
+    parts = [tile(it) for it in items]
+    pil = False
     note = notes.split(". ", 1)[1] if ". " in notes else notes
     qs.append({"id": pid, "rebus": "".join(parts), "pil": pil, "options": opts,
                "correct": opts.index(ans), "answer": ans, "note": note})
-open(REPO / "src" / "questions.js", "w").write(
+open(REPO / "src" / "questions.js", "w", encoding="utf-8", newline="\n").write(
     "// Dibuat otomatis. Urutan soal = urutan di slide.\nexport const QUESTIONS = " + json.dumps(qs, ensure_ascii=False, indent=1) + ";\n")
 print(len(qs), [q["correct"] for q in qs])

@@ -42,7 +42,41 @@ def pillar(L):
             f'<path d="M38 22V80M50 22V80M62 22V80" stroke="#E2B30F" stroke-width="2"/>'
             f'<rect x="16" y="84" width="68" height="10" rx="3" fill="{AU}"/>' + T(50, 66, L, 40))
 
+def colonnade(letters):
+    # lima tiang tinggi berdempetan yang menumpu satu balok panjang (viewBox 300x200)
+    n = len(letters); cw = 44; gap = 11; total = n * cw + (n - 1) * gap; x0 = (300 - total) / 2
+    s = (f'<rect x="{x0 - 14}" y="6" width="{total + 28}" height="10" rx="3" fill="{GD}"/>'
+         f'<rect x="{x0 - 8}" y="16" width="{total + 16}" height="20" rx="2" fill="{AU}"/>')
+    for i, L in enumerate(letters):
+        x = x0 + i * (cw + gap); cx = x + cw / 2
+        s += (f'<rect x="{x}" y="36" width="{cw}" height="140" fill="{Y}"/>'
+              f'<path d="M{x + 11} 42V170M{cx} 42V170M{x + cw - 11} 42V170" stroke="#E2B30F" stroke-width="2"/>'
+              f'<rect x="{x - 4}" y="36" width="{cw + 8}" height="7" rx="2" fill="{AU}"/>'
+              f'<rect x="{x - 4}" y="169" width="{cw + 8}" height="7" rx="2" fill="{AU}"/>'
+              + T(cx, 120, L, 40))
+    s += f'<rect x="{x0 - 14}" y="176" width="{total + 28}" height="16" rx="3" fill="{AU}"/>'
+    return s
+
+babyfoot = (
+    # tanah
+    '<path d="M4 80Q50 74 96 80V94H4Z" fill="#8B5E34"/><path d="M4 80Q50 74 96 80" stroke="#6E4A28" stroke-width="3" fill="none"/>'
+    '<path d="M44 80L48 86L44 91M56 79L53 85L57 90" stroke="#5A3B1E" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+    # kaki bayi (tampak samping), sedikit terangkat dari tanah
+    '<path d="M28 14Q40 10 52 14V30Q54 40 64 42Q80 44 87 52Q92 64 80 67H34Q16 68 16 54Q16 42 28 34Z" fill="#F6CDA8" stroke="#C98F62" stroke-width="3" stroke-linejoin="round"/>'
+    '<path d="M28 14Q40 18 52 14" stroke="#C98F62" stroke-width="3" fill="none"/>'
+    '<circle cx="84" cy="57" r="7" fill="#F8D7B9" stroke="#C98F62" stroke-width="2.5"/>'
+    '<circle cx="76" cy="49.5" r="5" fill="#F8D7B9" stroke="#C98F62" stroke-width="2.2"/>'
+    '<circle cx="68.5" cy="46.5" r="4.2" fill="#F8D7B9" stroke="#C98F62" stroke-width="2"/>'
+    '<circle cx="61.5" cy="45" r="3.4" fill="#F8D7B9" stroke="#C98F62" stroke-width="2"/>'
+    '<path d="M30 28Q40 32 50 28M29 36Q36 39 42 36" stroke="#E0A57A" stroke-width="2.5" fill="none" stroke-linecap="round"/>'
+    '<ellipse cx="34" cy="56" rx="7" ry="4" fill="#F2B48E" opacity=".7"/>'
+    # garis gerak mengetuk
+    f'<path d="M34 72Q40 75 46 72M58 72Q64 75 70 72" stroke="{AU}" stroke-width="3.5" fill="none" stroke-linecap="round"/>'
+    f'<path d="M92 40L97 34M92 52H98M10 40L4 34M10 52H4" stroke="{AU}" stroke-width="3.5" stroke-linecap="round"/>'
+)
+
 ICON = {
+    "babyfoot": (babyfoot, "Kaki bayi mengetuk-ngetuk tanah"),
     "arrows": (f'<path d="M18 50H82" stroke="{G}" stroke-width="8" stroke-linecap="round"/><path d="M32 34L16 50L32 66M68 34L84 50L68 66" fill="none" stroke="{G}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>', "Panah kiri-kanan"),
     "tanah": ('<path d="M8 72Q30 40 52 46Q74 38 92 72Z" fill="#8B5E34"/><rect x="8" y="72" width="84" height="14" rx="3" fill="#6E4A28"/><circle cx="30" cy="80" r="2" fill="#A8794A"/><circle cx="62" cy="78" r="2.5" fill="#A8794A"/><path d="M50 46V30" stroke="#2F8A4E" stroke-width="3"/><path d="M50 36Q40 26 34 30Q42 40 50 36ZM50 32Q60 22 66 26Q58 36 50 32Z" fill="#2F8A4E"/>', "Tanah"),
     "keran": (f'<rect x="14" y="34" width="52" height="14" rx="5" fill="{GR}"/><rect x="54" y="34" width="14" height="28" rx="4" fill="{GR}"/><rect x="36" y="22" width="8" height="14" fill="{GR2}"/><rect x="26" y="16" width="28" height="8" rx="4" fill="{GR2}"/><path d="M61 70Q54 80 61 86Q68 80 61 70Z" fill="{BLUE}"/>', "Keran air"),
@@ -80,12 +114,12 @@ ICON = {
 PUZ = [
     ("sai", ["arrows", "t:7"], "Sa’i", "Jawaban: SA’I. Berjalan bolak-balik antara bukit Shafa dan Marwah sebanyak 7 kali, dimulai dari Shafa dan berakhir di Marwah."),
     ("tanah-suci", ["tanah", "keran"], "Tanah Suci", "Jawaban: TANAH SUCI. Tanah + keran air (untuk mencuci) → Tanah Suci, sebutan untuk Makkah dan Madinah."),
-    ("rukun-islam", ["p:S", "p:S", "p:P", "p:Z", "p:H"], "Rukun Islam", "Jawaban: RUKUN ISLAM. Lima pilar: Syahadat, Shalat, Puasa, Zakat, Haji. Haji adalah rukun yang kelima."),
+    ("rukun-islam", ["cols:SSPZH"], "Rukun Islam", "Jawaban: RUKUN ISLAM. Lima pilar: Syahadat, Shalat, Puasa, Zakat, Haji. Haji adalah rukun yang kelima."),
     ("miqat", ["pin", "clock"], "Miqat", "Jawaban: MIQAT. Batas tempat (penanda lokasi) dan batas waktu (jam) untuk memulai ihram."),
     ("ihram", ["cloths", "noneedle"], "Ihram", "Jawaban: IHRAM. Dua lembar kain putih tanpa jahitan yang dikenakan jamaah laki-laki."),
     ("tawaf", ["tawaf", "t:7"], "Tawaf", "Jawaban: TAWAF. Mengelilingi Ka’bah 7 putaran, berlawanan arah jarum jam, Ka’bah di sebelah kiri."),
     ("hajar-aswad", ["stone", "brush"], "Hajar Aswad", "Jawaban: HAJAR ASWAD. Hajar = batu, aswad = hitam. Batu hitam di sudut Ka’bah, titik awal dan akhir setiap putaran tawaf."),
-    ("zamzam", ["drop", "t:ZAM ×2"], "Air Zamzam", "Jawaban: AIR ZAMZAM. Tetes air + ZAM dua kali."),
+    ("zamzam", ["drop", "babyfoot"], "Air Zamzam", "Jawaban: AIR ZAMZAM. Tetes air + kaki bayi yang mengetuk-ngetuk tanah: mata air Zamzam memancar di dekat kaki Nabi Ismail kecil saat ibunya, Siti Hajar, berlari mencari air."),
     ("wukuf", ["cal9", "pause"], "Wukuf di Arafah", "Jawaban: WUKUF DI ARAFAH. Tanggal 9 Dzulhijjah + tombol jeda (wukuf = berhenti, berdiam diri). Puncak ibadah haji: “Haji itu Arafah.”"),
     ("jabal-rahmah", ["mountain", "heart"], "Jabal Rahmah", "Jawaban: JABAL RAHMAH. Jabal = gunung/bukit, rahmah = kasih sayang. Bukit di Padang Arafah."),
     ("mabit", ["n:moon", "bed", "pebbles"], "Mabit di Muzdalifah", "Jawaban: MABIT DI MUZDALIFAH. Bermalam (bulan + tempat tidur) di Muzdalifah pada malam 10 Dzulhijjah, tempat banyak jamaah mengumpulkan kerikil untuk melontar."),
@@ -94,7 +128,6 @@ PUZ = [
     ("mina", ["tents", "t:KOTA"], "Mina", "Jawaban: MINA, si “Kota Tenda”. Tempat jamaah bermalam pada hari-hari tasyrik sambil melontar jumrah."),
     ("jabal-nur", ["mountain", "bulb"], "Jabal Nur", "Jawaban: JABAL NUR. Jabal = gunung, nur = cahaya. Di puncaknya ada Gua Hira, tempat turunnya wahyu pertama."),
     ("gua-tsur", ["cave", "web", "dove"], "Gua Tsur", "Jawaban: GUA TSUR. Gua tempat Rasulullah ﷺ dan Abu Bakar bersembunyi saat hijrah; dalam kisah yang masyhur, mulut gua tertutup sarang laba-laba dan ada sarang merpati."),
-    ("bir-ali", ["well", "t:ALI"], "Bir Ali", "Jawaban: BIR ALI. Bir = sumur. Miqat jamaah yang berangkat dari Madinah (Dzulhulaifah)."),
     ("tawaf-wada", ["tawaf", "plane"], "Tawaf Wada’", "Jawaban: TAWAF WADA’. Tawaf perpisahan sebelum meninggalkan Makkah, lalu pulang ke tanah air."),
     ("haji-mabrur", ["kabah", "badge", "tree"], "Haji Mabrur", "Jawaban: HAJI MABRUR. Haji (Ka’bah) yang diterima (centang), dan balasannya tidak lain adalah surga (taman). Semoga kita semua termasuk di dalamnya. Aamiin."),
 ]
@@ -105,21 +138,17 @@ def tile(item):
         s = item[2:]
         size = 210 if len(s) <= 2 else (150 if len(s) <= 4 else 104)
         return f'<div class="tile"><p class="tt" style="font-size:{size}px">{s}</p></div>'
-    if item.startswith("p:"):
-        L = item[2:]
-        return f'<div class="tile pil"><svg viewBox="0 0 100 100" aria-label="Pilar berhuruf {L}">{pillar(L)}</svg></div>'
+    if item.startswith("cols:"):
+        L = item[5:]
+        return f'<div class="tile wide"><svg viewBox="0 0 300 200" aria-label="Lima tiang berhuruf {" ".join(L)} menumpu satu balok">{colonnade(L)}</svg></div>'
     night = item.startswith("n:")
     key = item[2:] if night else item
     body, label = ICON[key]
     return f'<div class="tile{" night" if night else ""}"><svg viewBox="0 0 100 100" aria-label="{label}">{body}</svg></div>'
 
 def puzzle(i, pid, items, ans, notes):
-    parts = []
-    pil = items[0].startswith("p:")
-    for k, it in enumerate(items):
-        if k and not pil:
-            parts.append('<p class="plus">+</p>')
-        parts.append(tile(it))
+    parts = [tile(it) for it in items]
+    pil = False
     return (f'<section id="{pid}" class="q" data-transition="fade">\n'
             f'<div class="bar"></div>\n'
             f'<img class="logo" src="{LOGO}" alt="Logo Maghfirah Travel">\n'
@@ -135,8 +164,8 @@ def ring():
 
 cover = (f'<section id="cover" class="cover">\n{ring()}\n'
          f'<div class="logocard"><img src="{LOGO}" alt="Logo Maghfirah Travel"></div>\n'
-         f'<p class="kicker">REUNI ALUMNI HAJI 2023</p>\n<h1>Tebak Istilah Haji</h1>\n'
-         f'<p class="sub">Lihat simbolnya, tebak istilahnya!</p>\n'
+         f'<p class="kicker">REUNI ALUMNI HAJI 2023 · SESI 1</p>\n<h1>“Pengetahuan Umum”</h1>\n'
+         f'<p class="sub">Tebak istilah haji: lihat gambarnya, tebak istilahnya!</p>\n'
          f'<aside>Pembukaan kuis. Sapa para alumni haji 2023 dan jelaskan cara main: tebak istilah haji dari simbol di layar, jawaban muncul setelah diklik.</aside>\n</section>\n')
 
 rules = (f'<section id="cara-main" class="q">\n<div class="bar"></div>\n<img class="logo" src="{LOGO}" alt="Logo Maghfirah Travel">\n'
@@ -159,15 +188,11 @@ section{{padding:128px;background:var(--cream);font-family:'Nunito',Arial,sans-s
 .q .eyebrow{{font-family:'Fredoka',Arial,sans-serif;font-size:32px;font-weight:600;letter-spacing:6px;color:#8A6A12;margin:0}}
 .q h2{{font-family:'Fredoka',Arial,sans-serif;font-size:64px;font-weight:600;color:var(--g);margin:8px 0 0;line-height:1.1}}
 .q{{padding:200px 128px 112px}}
-.rebus{{flex:1;display:flex;align-items:center;justify-content:center;gap:44px}}
-.rebus.tight{{gap:30px}}
-.tile{{width:420px;height:420px;background:var(--w);border:7px solid var(--g);border-radius:56px;display:flex;align-items:center;justify-content:center;box-shadow:0 18px 0 var(--y)}}
-.tile svg{{width:320px;height:320px}}
-.tile.night{{background:var(--gd)}}
-.tile.pil{{width:290px;height:420px;border-radius:44px}}
-.tile.pil svg{{width:270px;height:270px}}
+.rebus{{flex:1;display:flex;align-items:center;justify-content:center;gap:96px}}
+.tile{{width:440px;height:440px;display:flex;align-items:center;justify-content:center}}
+.tile svg{{width:100%;height:100%;overflow:visible}}
+.tile.wide{{width:960px;height:640px}}
 .tile .tt{{font-family:'Fredoka',Arial,sans-serif;font-weight:600;color:var(--g);margin:0;line-height:1}}
-.plus{{font-family:'Fredoka',Arial,sans-serif;font-size:110px;font-weight:600;color:var(--au);margin:0}}
 .rebus > *{{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}}
 .rebus > *:nth-child(2){{animation-delay:.12s}}
 .rebus > *:nth-child(3){{animation-delay:.24s}}
@@ -198,7 +223,7 @@ order = ["cover"] + [p[0] for p in PUZ] + ["penutup"]
 deck = {
     "v": 5, "createdOnFiles": {"v": 1, "at": "2026-12-05T07:13:57Z"}, "lists": "css",
     "format": {"v": 1, "shared": ["project/deck.css"]},
-    "title": "Kuis Tebak Istilah Haji - Reuni Alumni Haji Maghfirah Travel 2023",
+    "title": "Kuis Sesi 1 “Pengetahuan Umum” - Reuni Alumni Haji Maghfirah Travel 2023",
     "order": order, "cover": "cover",
     "sections": {"s1": {"description": "Pembukaan dan cara bermain", "start": "cover"},
                  "s2": {"description": f"{N} soal tebak istilah haji", "start": PUZ[0][0]},
@@ -208,12 +233,12 @@ deck = {
     "designSystems": [],
 }
 os.makedirs(ROOT + "/slides", exist_ok=True)
-open(ROOT + "/deck.json", "w").write(json.dumps(deck, ensure_ascii=False, indent=1))
-open(ROOT + "/deck.css", "w").write(css)
-open(ROOT + "/slides/cover.html", "w").write(cover)
-open(ROOT + "/slides/penutup.html", "w").write(closing)
+open(ROOT + "/deck.json", "w", encoding="utf-8", newline="\n").write(json.dumps(deck, ensure_ascii=False, indent=1))
+open(ROOT + "/deck.css", "w", encoding="utf-8", newline="\n").write(css)
+open(ROOT + "/slides/cover.html", "w", encoding="utf-8", newline="\n").write(cover)
+open(ROOT + "/slides/penutup.html", "w", encoding="utf-8", newline="\n").write(closing)
 for i, (pid, items, ans, notes) in enumerate(PUZ, 1):
-    open(f"{ROOT}/slides/{pid}.html", "w").write(puzzle(i, pid, items, ans, notes))
+    open(f"{ROOT}/slides/{pid}.html", "w", encoding="utf-8", newline="\n").write(puzzle(i, pid, items, ans, notes))
 print(order)
 for f in os.listdir(ROOT + "/slides"):
     print(f, os.path.getsize(ROOT + "/slides/" + f))

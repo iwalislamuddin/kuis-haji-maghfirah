@@ -11,25 +11,24 @@
    "project/deck.css"
   ]
  },
- "title": "Kuis Tebak Istilah Haji - Reuni Alumni Haji Maghfirah Travel 2023",
+ "title": "Kuis Sesi 1 “Pengetahuan Umum” - Reuni Alumni Haji Maghfirah Travel 2023",
  "order": [
   "cover",
-  "jabal-nur",
-  "rukun-islam",
-  "jabal-rahmah",
-  "bir-ali",
-  "zamzam",
-  "hajar-aswad",
-  "jumrah",
   "miqat",
+  "rukun-islam",
   "mina",
-  "tawaf",
+  "jabal-nur",
+  "zamzam",
+  "jabal-rahmah",
   "gua-tsur",
+  "tahallul",
+  "tawaf",
+  "jumrah",
   "wukuf",
   "tanah-suci",
   "sai",
   "tawaf-wada",
-  "tahallul",
+  "hajar-aswad",
   "ihram",
   "mabit",
   "haji-mabrur",
@@ -42,8 +41,8 @@
    "start": "cover"
   },
   "s2": {
-   "description": "19 soal tebak istilah haji",
-   "start": "jabal-nur"
+   "description": "18 soal tebak istilah haji",
+   "start": "miqat"
   },
   "s3": {
    "description": "Penutup",

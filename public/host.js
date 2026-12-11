@@ -48,8 +48,8 @@ function render() {
   if (S.phase === "lobby") {
     main.innerHTML = `<div class="lobby">
       <div>
-        <p class="kicker f">REUNI ALUMNI HAJI 2023</p>
-        <h1>Tebak Istilah Haji</h1>
+        <p class="kicker f">REUNI ALUMNI HAJI 2023 · SESI 1</p>
+        <h1>“Pengetahuan Umum”</h1>
         <p class="join">Buka di HP, lalu masukkan nama:</p>
         <div class="url">${esc(joinUrl.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</div>
         <div class="names" id="names"></div>
@@ -67,7 +67,7 @@ function render() {
   } else if (S.phase === "question" || S.phase === "reveal") {
     const q = S.question, rev = S.phase === "reveal";
     main.innerHTML = `<div class="q ${rev ? "small" : ""}">
-      <div class="rebus ${q.pil ? "tight" : ""}">${q.rebus}</div>
+      <div class="rebus">${q.rebus}</div>
       ${rev ? `<p class="answerline"><span class="badge" style="font-size:4vh;padding:.5vh 3vh">${esc(q.answer)}</span><br><span style="display:inline-block;margin-top:1.2vh">${esc(q.note)}</span></p>` : ""}
       ${optsHtml(q, rev, S.counts || [])}
     </div>`;

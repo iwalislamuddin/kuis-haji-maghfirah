@@ -11,7 +11,8 @@ function showJoin() {
   renderedKey = "join";
   $("me").innerHTML = "";
   $("main").innerHTML = `<div class="center">
-    <h1>Tebak Istilah Haji</h1>
+    <p style="font-size:15px;letter-spacing:.15em;color:#8A6A12;font-weight:800">SESI 1</p>
+    <h1>“Pengetahuan Umum”</h1>
     <p>Reuni Alumni Haji Maghfirah Travel 2023</p>
     <input id="nm" maxlength="24" placeholder="Nama Bapak/Ibu" value="${esc(name)}" autocomplete="name">
     <button class="btn" id="jn">Gabung</button>
@@ -58,6 +59,12 @@ function render() {
     tick();
   } else if (S.phase === "reveal") {
     const l = S.last || {};
+    if (l.q !== S.qIndex) {
+      // baru bergabung saat jawaban sedang dibuka: belum ikut soal ini
+      main.innerHTML = `<div class="center"><div class="big ok">✓</div><h1>Sudah bergabung!</h1>
+        <p>Bapak/Ibu ikut mulai soal berikutnya.<br>Lihat layar untuk jawaban soal ini.</p></div>`;
+      return;
+    }
     const head = !l.answered ? `<div class="big no">⏱</div><h1>Waktu habis</h1>`
       : l.correct ? `<div class="big ok">✓</div><h1>Benar! +${l.points}</h1>` : `<div class="big no">✗</div><h1>Belum tepat</h1>`;
     main.innerHTML = `<div class="center">${head}<p>Jawabannya:</p><span class="badge">${esc(S.answer)}</span>
@@ -66,7 +73,7 @@ function render() {
     main.innerHTML = `<div class="center"><p>Peringkat sementara</p><div class="big ok">#${S.rank}</div><p>${S.score} poin<br>Bersiap untuk soal berikutnya…</p></div>`;
   } else if (S.phase === "end") {
     main.innerHTML = `<div class="center"><p>Kuis selesai! Peringkat akhir:</p><div class="big ok">#${S.rank}</div>
-      <p>${S.score} poin dari ${S.total} soal</p><h1 style="font-size:24px;margin-top:16px">Jazakumullahu khairan</h1></div>`;
+      <p>${S.score} poin dari ${S.played ?? S.total} soal</p><h1 style="font-size:24px;margin-top:16px">Jazakumullahu khairan</h1></div>`;
   }
 }
 

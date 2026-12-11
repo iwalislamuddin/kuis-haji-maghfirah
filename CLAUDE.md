@@ -12,10 +12,12 @@ Bahasa: Indonesia. Peserta banyak yang sudah sepuh → huruf besar, alur sederha
 - Warna pilihan jawaban: ▲ `#B5533C`, ◆ `#2E6FB0`, ● `#8F6B10`, ■ `#136A3E` (bentuk + warna, aman untuk buta warna)
 
 ## Yang sudah selesai
-### 1. Deck slide "Tebak Istilah Haji" (Claude Slides artifact)
+Kuis dibagi 2 sesi: **Sesi 1 “Pengetahuan Umum”** (tebak istilah haji, yang ada di repo ini) dan **Sesi 2 “Pengetahuan Khusus”** (belum dibuat; lihat Rencana berikutnya).
+
+### 1. Deck slide Sesi 1 “Pengetahuan Umum” (Claude Slides artifact)
 - Link: https://claude.ai/artifact/4M2DZA4CMDQTk12hAsZmYW
-- 21 slide: cover → 19 soal (urutan diacak, Haji Mabrur tetap terakhir) → penutup.
-- Slide soal hanya berisi logo + gambar rebus (tanpa nomor/instruksi). Jawaban muncul saat diklik (fragment). Penjelasan di speaker notes.
+- 20 slide: cover → 18 soal (urutan diacak, Haji Mabrur tetap terakhir) → penutup. Soal Bir Ali sudah dihapus.
+- Slide soal hanya berisi logo + gambar rebus (tanpa nomor/instruksi). Gambar tampil langsung tanpa bingkai/kartu dan tanpa tanda “+”. Rukun Islam = satu gambar lima tiang menumpu balok (`colonnade()`); Zamzam = tetes air + kaki bayi mengetuk tanah (`babyfoot`). Jawaban muncul saat diklik (fragment). Penjelasan di speaker notes.
 - Salinan file deck ada di `deck/project/` (format Slides artifact: `deck.json`, `deck.css`, `slides/*.html`).
 
 ### 2. Live quiz ala Kahoot (folder ini)

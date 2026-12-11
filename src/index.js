@@ -71,7 +71,9 @@ export class Room extends DurableObject {
         const id = String(msg.id || "").slice(0, 64);
         const name = String(msg.name || "").trim().replace(/\s+/g, " ").slice(0, 24);
         if (!id || !name) return;
-        if (!s.players[id]) s.players[id] = { name, score: 0, last: null };
+        // firstQ: soal pertama yang masih bisa diikuti (untuk peserta yang datang terlambat)
+        const firstQ = s.phase === "question" ? s.qIndex : s.qIndex + 1;
+        if (!s.players[id]) s.players[id] = { name, score: 0, last: null, firstQ };
         else s.players[id].name = name;
         ws.serializeAttachment({ role: "player", id });
         await this.save();
@@ -233,6 +235,7 @@ export class Room extends DurableObject {
       t: "state", role: "player", joined: true, now: Date.now(),
       name: p.name, score: p.score, rank, count: ranking.length,
       phase: s.phase, qIndex: s.qIndex, total: QUESTIONS.length,
+      played: QUESTIONS.length - Math.min(p.firstQ || 0, QUESTIONS.length),
       qStart: s.qStart, qEnd: s.qEnd,
       answered: s.phase === "question" ? (s.answers[id] ? s.answers[id].choice : null) : null,
     };
