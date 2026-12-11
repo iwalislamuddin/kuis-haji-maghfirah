@@ -51,6 +51,20 @@ body.host { overflow: hidden; }
 .q { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4vh; }
 .q .rebus { --t: 33vh; }
 .q.small .rebus { --t: 25vh; }
+.qtext { font-size: 5vh; color: var(--g); margin: 0; text-align: center; line-height: 1.15; max-width: 86vw; }
+.qtext.solo { font-size: 7.5vh; margin: 6vh 0; }
+.q.small .qtext { font-size: 3.6vh; }
+.q.small .qtext.solo { font-size: 5vh; margin: 2vh 0; }
+.media { --t: 36vh; height: var(--t); max-width: 86vw; display: flex; align-items: center; justify-content: center; }
+.q.small .media { --t: 27vh; }
+.media img, .media video { height: 100%; max-width: 100%; object-fit: contain; border-radius: 2vh; background: #000; }
+.media.ph { aspect-ratio: 16 / 9; flex-direction: column; gap: .6vh; background: var(--w); border: .5vh dashed var(--au); border-radius: 2vh; padding: 1.5vh; }
+.media.ph svg { flex: 1; min-height: 0; width: 100%; }
+.media.ph p { margin: 0; font-family: 'Fredoka', Arial, sans-serif; font-weight: 600; font-size: 2.6vh; color: var(--g); text-align: center; }
+.media.ph small { font-size: 1.6vh; letter-spacing: .3em; text-transform: uppercase; color: #8A6A12; }
+.warn { color: #8C2F23 !important; font-weight: 800; }
+.host footer .hint.warn { margin-right: 1vw; }
+.opts.long .opt { font-size: 3vh; }
 .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6vh; width: 100%; }
 .opt { display: flex; align-items: center; gap: 2vh; color: #FFF8EA; border-radius: 2vh; padding: 1.8vh 2.6vh; font-family: 'Fredoka', Arial, sans-serif; font-weight: 600; font-size: 4vh; position: relative; overflow: hidden; transition: opacity .3s, transform .3s; }
 .opt .shape { width: 4.4vh; height: 4.4vh; }
@@ -80,6 +94,33 @@ body.host { overflow: hidden; }
 .pod.p2 .blk { height: 26vh; }
 .pod.p3 .blk { height: 20vh; }
 
+/* peringkat sementara: 12 besar dalam dua kolom (1–6 kiri, 7–12 kanan) */
+.board.interim { width: 88vw; }
+.board.interim h2 { font-size: 5.5vh; margin-bottom: 2.4vh; }
+.interim .cols { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(6, auto); grid-auto-flow: column; gap: 1.2vh 2.4vh; }
+.interim .row { margin: 0; font-size: 3.2vh; padding: 1.1vh 2.4vh; min-width: 0; }
+.interim .row .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* akhir: podium 3 besar + peringkat 4–12 */
+.board.final { width: 88vw; }
+.board.final h2 { font-size: 5vh; margin-bottom: 1vh; }
+.final .pod { width: 30vh; }
+.final .pod .nm { font-size: 3vh; margin-bottom: .6vh; }
+.final .pod .blk .n { font-size: 6vh; }
+.final .pod .blk .s { font-size: 2.3vh; }
+.final .pod.p1 .blk { height: 19vh; } .final .pod.p2 .blk { height: 15vh; } .final .pod.p3 .blk { height: 12vh; }
+.rest { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2vh 1.6vh; margin-top: 2.4vh; }
+.rest .row { margin: 0; font-size: 2.8vh; padding: 1vh 2vh; min-width: 0; }
+.rest .row .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* peralihan antar sesi */
+.inter { text-align: center; }
+.inter .kicker { color: #8A6A12; letter-spacing: .4em; font-size: 2.4vh; margin: 0; }
+.inter .sesn { display: inline-block; background: var(--y); color: var(--ink); border-radius: 999px; padding: .6vh 4vh; font-size: 4.4vh; margin: 3vh 0 0; }
+.inter h1 { font-size: 12vh; color: var(--g); margin: 2vh 0; line-height: 1; }
+.inter .sub { font-size: 4vh; color: var(--muted); margin: 0; }
+.inter .cnt { font-size: 3vh; color: var(--au); margin: 3vh 0 0; }
+
 .pin { max-width: 420px; margin: 18vh auto 0; text-align: center; }
 .pin img { width: 300px; }
 .pin input { font-size: 1.6rem; padding: .5em; border-radius: 14px; border: 3px solid var(--g); width: 100%; text-align: center; margin: 1em 0; font-family: inherit; }
@@ -106,5 +147,6 @@ body.player { min-height: 100%; display: flex; flex-direction: column; }
 .big { font-family: 'Fredoka', Arial, sans-serif; font-weight: 600; font-size: 64px; line-height: 1; }
 .ok { color: var(--g); } .no { color: #8C2F23; }
 .ptimer { font-family: 'Fredoka', Arial, sans-serif; font-weight: 600; color: var(--g); font-size: 20px; text-align: center; }
+.ptext { font-size: 19px !important; font-weight: 800; color: var(--ink) !important; text-align: center; }
 .badge { display: inline-block; background: var(--g); color: var(--y); border-radius: 999px; padding: 6px 18px; font-family: 'Fredoka', Arial, sans-serif; font-weight: 600; font-size: 22px; }
 .conn { position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%); background: #8C2F23; color: #fff; padding: 6px 14px; border-radius: 999px; font-size: 14px; }

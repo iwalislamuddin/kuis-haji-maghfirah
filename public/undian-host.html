@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin · Door Prize Reuni Alumni Haji</title>
+<link rel="icon" href="/logo.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&family=Nunito:wght@400;700;800&display=swap">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/undian.css">
+</head>
+<body class="host">
+<div class="bar"></div>
+
+<div id="pinView" class="pin">
+  <img src="/logo.png" alt="Logo Maghfirah Travel">
+  <h2 style="color:var(--g)">Masuk sebagai admin</h2>
+  <input id="pin" type="password" inputmode="numeric" placeholder="PIN admin" autocomplete="off">
+  <button class="btn" id="pinBtn" style="width:100%">Masuk</button>
+  <p id="pinErr" class="err"></p>
+</div>
+
+<div id="app" class="hidden">
+  <header>
+    <img src="/logo.png" alt="Logo Maghfirah Travel">
+    <div class="stat" id="stat"></div>
+  </header>
+  <main id="main"></main>
+  <footer id="foot"></footer>
+</div>
+
+<script src="/qrcode.js"></script>
+<script src="/common.js"></script>
+<script src="/undian-host.js"></script>
+</body>
+</html>

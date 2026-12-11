@@ -1,0 +1,107 @@
+/* Layar admin door prize (proyektor). Melengkapi style.css. */
+.dpnames { max-height: 30vh; overflow-y: auto; }
+.dpnames.many .chip { font-size: 1.8vh; padding: .3vh 1.2vh; }
+.host footer input[type=text] { font: inherit; font-size: 2.2vh; padding: .5em .9em; border-radius: 999px; border: .3vh solid var(--g); background: var(--w); width: 15vw; }
+.host footer .left { margin-right: auto; display: flex; align-items: center; gap: 1vw; }
+.host footer .btn.sm { font-size: 1.9vh; }
+.host footer .btn:disabled { opacity: .4; cursor: default; }
+
+.dp { display: grid; grid-template-columns: 1fr 23vw; gap: 2vw; width: 100%; height: 100%; }
+#stage { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; border-radius: 3vh; min-width: 0; }
+.wins { background: var(--w); border: .4vh solid var(--g); border-radius: 3vh; padding: 2vh; display: flex; flex-direction: column; min-height: 0; }
+.wins h3 { margin: 0 0 1.4vh; color: var(--g); font-size: 3vh; }
+.wins ol { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
+.wins li { display: flex; gap: 1vh; align-items: baseline; padding: .9vh 0; border-bottom: .2vh dashed #D9CFA8; font-size: 2.4vh; font-weight: 800; }
+.wins li .n { font-family: 'Fredoka', Arial, sans-serif; color: var(--au); width: 3.4vh; flex: none; }
+.wins li small { display: block; font-weight: 700; color: var(--muted); font-size: 1.8vh; }
+.wins .empty { color: var(--muted); font-size: 2.2vh; }
+.wins button { background: none; color: var(--muted); font-size: 1.7vh; text-decoration: underline; padding: 1vh 0 0; align-self: flex-start; }
+
+.modes { display: inline-flex; border: .3vh solid var(--g); border-radius: 999px; overflow: hidden; }
+.modes button { background: transparent; color: var(--g); font-size: 2.1vh; padding: .7vh 1.6vh; }
+.modes button.on { background: var(--g); color: var(--y); }
+.modes button:disabled { opacity: .5; cursor: default; }
+
+/* siap */
+.idle { text-align: center; }
+.idle .em { font-size: 26vh; line-height: 1.1; }
+.idle h2 { font-size: 6vh; color: var(--g); margin: 1vh 0 0; }
+.idle p { font-size: 3vh; color: var(--muted); margin: 1vh 0 0; }
+
+/* roda */
+.wheelwrap { position: relative; height: min(70vh, 100%); aspect-ratio: 1; }
+.wheelwrap canvas { width: 100%; height: 100%; display: block; border-radius: 50%; box-shadow: 0 0 0 1vh var(--g), 0 0 0 1.6vh var(--y), 0 2vh 3vh rgba(0,0,0,.25); }
+.wheelwrap .ptr { position: absolute; left: 50%; top: -3.4vh; transform: translateX(-50%); width: 0; height: 0; border: 3vh solid transparent; border-top: 6vh solid #8C2F23; filter: drop-shadow(0 .4vh .3vh rgba(0,0,0,.35)); z-index: 2; }
+.wheelwrap .hub { position: absolute; left: 50%; top: 50%; width: 13%; height: 13%; transform: translate(-50%,-50%); border-radius: 50%; background: var(--y); border: .8vh solid var(--g); }
+
+/* koper di ban berjalan bagasi */
+.belt { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; }
+.belt .mark { position: absolute; left: 50%; top: 4vh; transform: translateX(-50%); border: 3vh solid transparent; border-top: 5vh solid #8C2F23; z-index: 2; }
+.belt .title { position: absolute; top: 12vh; left: 0; right: 0; text-align: center; font-size: 3vh; letter-spacing: .3em; color: #8A6A12; }
+.belt .strip { display: flex; will-change: transform; align-items: flex-end; }
+.belt .floor { height: 5vh; margin-top: -.4vh; background: repeating-linear-gradient(90deg, #2B2B2B 0 5vh, #3A3A3A 5vh 10vh); border-top: .8vh solid #8E8E8E; border-bottom: .8vh solid #8E8E8E; background-position-x: var(--bx, 0); }
+.bag { flex: none; width: var(--bw); text-align: center; transition: transform .5s; transform-origin: 50% 100%; }
+.bag .em { font-size: 19vh; line-height: 1; }
+.bag .tag { display: inline-block; max-width: 92%; background: var(--w); border: .35vh solid var(--ink); border-radius: 1vh; padding: .3vh 1.2vh; font-weight: 800; font-size: 2.5vh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transform: translateY(-2.2vh) rotate(-3deg); }
+.bag.win { transform: scale(1.35); z-index: 1; position: relative; }
+.bag.win .tag { background: var(--y); }
+
+/* judul kecil di atas tiap adegan */
+.field .title, .sky .title, .grove .title, .elim .title { position: absolute; top: 1.4vh; left: 0; right: 0; text-align: center; font-size: 2.6vh; letter-spacing: .3em; color: #8A6A12; z-index: 4; margin: 0; }
+
+/* balap unta: semua nama berlari di satu lapangan */
+.field { position: absolute; inset: 0; background: #EAD9A6; border-bottom: 1vh solid #D2BC7C; }
+.field .fin { position: absolute; right: 5vh; top: 0; bottom: 0; width: 2vh; background: repeating-conic-gradient(#14301F 0 25%, #FFFDF6 0 50%) 0 0 / 2vh 2vh; }
+.cm { position: absolute; left: 0; width: 1.2em; display: flex; flex-direction: column; align-items: center; will-change: transform; transition: opacity .5s; }
+.cm b { font-size: max(1.7vh, .24em); white-space: nowrap; background: rgba(255,253,246,.88); border-radius: 999px; padding: 0 .6em; line-height: 1.35; }
+.cm span { line-height: 1; display: inline-block; transform: scaleX(-1); animation: bob .28s infinite alternate ease-in-out; }
+.cm.lose { opacity: .3; }
+.cm.lose span, .cm.win span { animation: none; }
+.cm.win { z-index: 9999 !important; align-items: flex-end; }
+.cm.win b { background: var(--y); font-size: 4vh; outline: .4vh solid var(--g); }
+@keyframes bob { from { transform: scaleX(-1) translateY(0) rotate(-3deg); } to { transform: scaleX(-1) translateY(-.12em) rotate(3deg); } }
+
+/* kartu terbang */
+.sky { position: absolute; inset: 0; }
+.card { position: absolute; left: 50%; top: 50%; width: 17vh; height: 11vh; background: var(--w); border: .4vh solid var(--g); border-radius: 1.2vh; box-shadow: 0 .4vh .8vh rgba(0,0,0,.25); display: flex; align-items: center; justify-content: center; text-align: center; padding: .6vh; will-change: transform; }
+.card i { font-style: normal; font-weight: 800; font-size: 2vh; line-height: 1.1; overflow: hidden; }
+.card.win { background: var(--y); z-index: 5; }
+
+/* mancing ikan */
+.sea { position: absolute; inset: 0; overflow: hidden; }
+.sea .water { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(#6FB7D6, #1F5F8B); border-top: .8vh solid #BFE3F0; }
+.sea .boat { position: absolute; font-size: 10vh; line-height: 1; transform: translate(-80%, -82%); z-index: 2; }
+.sea .line { position: absolute; width: .35vh; background: var(--ink); z-index: 2; }
+.sea .hook { position: absolute; top: 0; font-size: 4.5vh; line-height: 1; transform: translate(-50%, -20%); z-index: 4; }
+.fish { position: absolute; left: 0; top: 0; width: 0; display: flex; flex-direction: column; align-items: center; will-change: transform; }
+.fish span { font-size: 7.5vh; line-height: 1; display: inline-block; }
+.fish b { font-size: 1.9vh; white-space: nowrap; background: rgba(255,253,246,.9); border-radius: 999px; padding: 0 .7em; line-height: 1.4; }
+.fish.win b { background: var(--y); font-size: 4vh; outline: .4vh solid var(--g); margin-top: 1vh; }
+
+/* pohon kurma */
+.grove { position: absolute; inset: 0; overflow: hidden; }
+.grove .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 7vh; background: #EAD9A6; border-top: .8vh solid #D2BC7C; }
+.palm { position: absolute; inset: 0; transform-origin: 50% 100%; will-change: transform; }
+.palm .tree { position: absolute; left: 50%; bottom: 2vh; transform: translateX(-50%); line-height: 1; }
+.date { position: absolute; transform: translate(-50%, -50%); background: #6B3A1E; color: #FFF3DC; border: .3vh solid #3F1F0D; border-radius: 999px; padding: .2vh 1.3vh; font-weight: 800; font-size: 1.9vh; white-space: nowrap; animation: sway 1s infinite alternate ease-in-out; }
+.date.loose { animation: none; z-index: 5; transition: transform .6s cubic-bezier(.2,1.5,.4,1), background .3s; }
+.date.win { transform: translate(-50%, -50%) scale(2.6); background: var(--y); color: var(--ink); border-color: var(--g); }
+@keyframes sway { from { transform: translate(-50%, -50%) rotate(-5deg); } to { transform: translate(-50%, -50%) rotate(5deg); } }
+
+/* eliminasi (hadiah utama) */
+.elim { position: absolute; inset: 0; display: flex; padding-top: 6vh; }
+.egrid { flex: 1; display: grid; gap: 1vh; padding: 0 .5vh 1vh; min-height: 0; }
+.ecard { background: var(--w); border: .4vh solid var(--g); border-radius: 1.4vh; display: flex; align-items: center; justify-content: center; text-align: center; padding: .3em; min-width: 0; min-height: 0; overflow: hidden; transition: transform .55s ease-in, opacity .55s ease-in; }
+.ecard i { font-style: normal; font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; }
+.ecard.out { transform: scale(.15); opacity: 0; }
+.ecard.last { background: var(--y); position: relative; z-index: 3; transition: transform 1.2s cubic-bezier(.3,1.2,.4,1); box-shadow: 0 1vh 3vh rgba(0,0,0,.3); }
+
+/* pemenang */
+.winner { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: rgba(251,247,234,.93); z-index: 5; animation: fadein .4s; }
+.winner .k { font-size: 4vh; color: var(--muted); margin: 0; }
+.winner .nm { font-family: 'Fredoka', Arial, sans-serif; font-weight: 600; font-size: 14vh; color: var(--g); line-height: 1.05; margin: 1vh 0 2vh; animation: zoom .6s cubic-bezier(.2,1.6,.4,1); }
+.winner .nm.long { font-size: 9vh; }
+.winner .pz { background: var(--y); color: var(--ink); border-radius: 999px; padding: .8vh 4vh; font-family: 'Fredoka', Arial, sans-serif; font-weight: 600; font-size: 4.4vh; }
+.winner canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+@keyframes fadein { from { opacity: 0; } }
+@keyframes zoom { from { transform: scale(.3); } }

@@ -11,7 +11,7 @@ function esc(s) {
 }
 
 // Koneksi WebSocket dengan sambung-ulang otomatis.
-function connect(params, onMessage, onStatus) {
+function connect(params, onMessage, onStatus, path = "/ws") {
   let ws, timer, delay = 500, closedByUs = false;
   const api = {
     offset: 0, // serverNow - clientNow
@@ -21,7 +21,7 @@ function connect(params, onMessage, onStatus) {
   };
   function open() {
     const proto = location.protocol === "https:" ? "wss:" : "ws:";
-    ws = new WebSocket(`${proto}//${location.host}/ws?${new URLSearchParams(params)}`);
+    ws = new WebSocket(`${proto}//${location.host}${path}?${new URLSearchParams(params)}`);
     ws.onopen = () => { delay = 500; onStatus && onStatus(true); api.onopen && api.onopen(); };
     ws.onmessage = (e) => {
       const m = JSON.parse(e.data);

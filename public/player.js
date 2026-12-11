@@ -4,6 +4,7 @@ if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random())
 let name = localStorage.getItem("pname") || "";
 let S = null, renderedKey = "", joinedOnce = false;
 
+
 const conn = connect({ role: "player" }, onState, (up) => $("conn").classList.toggle("hidden", up));
 conn.onopen = () => { if (name) conn.send({ t: "join", id, name }); else showJoin(); };
 
@@ -11,8 +12,7 @@ function showJoin() {
   renderedKey = "join";
   $("me").innerHTML = "";
   $("main").innerHTML = `<div class="center">
-    <p style="font-size:15px;letter-spacing:.15em;color:#8A6A12;font-weight:800">SESI 1</p>
-    <h1>“Pengetahuan Umum”</h1>
+    <h1>Kuis Alumni Haji</h1>
     <p>Reuni Alumni Haji Maghfirah Travel 2023</p>
     <input id="nm" maxlength="24" placeholder="Nama Bapak/Ibu" value="${esc(name)}" autocomplete="name">
     <button class="btn" id="jn">Gabung</button>
@@ -49,7 +49,8 @@ function render() {
         <h1 style="margin-top:20px">Jawaban terkirim</h1><p>Tunggu jawaban dibuka di layar…</p></div>`;
       return;
     }
-    main.innerHTML = `<div class="ptimer">Soal ${S.qIndex + 1}/${S.total} · lihat layar! · <span id="pt"></span></div>
+    main.innerHTML = `<div class="ptimer">Sesi ${S.session + 1} · Soal ${S.num}/${S.total} · lihat layar! · <span id="pt"></span></div>
+      ${S.text ? `<p class="ptext">${esc(S.text)}</p>` : ""}
       <div class="pgrid">${S.options.map((o, i) => `<button class="pbtn o${i}" data-i="${i}">${SHAPES[i]}<span>${esc(o)}</span></button>`).join("")}</div>`;
     main.querySelectorAll(".pbtn").forEach((b) => b.onclick = () => {
       main.querySelectorAll(".pbtn").forEach((x) => { x.disabled = true; });
@@ -71,9 +72,14 @@ function render() {
       <p style="margin-top:16px">Peringkat Bapak/Ibu: <b>${S.rank}</b> dari ${S.count}</p></div>`;
   } else if (S.phase === "leaderboard") {
     main.innerHTML = `<div class="center"><p>Peringkat sementara</p><div class="big ok">#${S.rank}</div><p>${S.score} poin<br>Bersiap untuk soal berikutnya…</p></div>`;
+  } else if (S.phase === "intermission") {
+    main.innerHTML = `<div class="center"><p>Sesi ${S.session} selesai · peringkat #${S.rank}</p>
+      <p style="letter-spacing:.15em;color:#8A6A12;font-weight:800;margin-top:14px">BERIKUTNYA · SESI ${S.session + 1}</p>
+      <h1>“${esc(S.sessionName)}”</h1><p>${S.total} soal. Skor dilanjutkan.<br>Bersiap…</p></div>`;
   } else if (S.phase === "end") {
     main.innerHTML = `<div class="center"><p>Kuis selesai! Peringkat akhir:</p><div class="big ok">#${S.rank}</div>
-      <p>${S.score} poin dari ${S.played ?? S.total} soal</p><h1 style="font-size:24px;margin-top:16px">Jazakumullahu khairan</h1></div>`;
+      ${S.rank <= S.winners ? `<span class="badge">Masuk ${S.winners} besar!</span>` : ""}
+      <p>${S.score} poin dari ${S.played} soal</p><h1 style="font-size:24px;margin-top:16px">Jazakumullahu khairan</h1></div>`;
   }
 }
 

@@ -34,8 +34,44 @@ function onState(m) {
   update();
 }
 
+// Gambar pengganti selama foto/video asli belum dimasukkan ke public/media/.
+const PH_ART = {
+  wajah: '<svg viewBox="0 0 160 90" aria-hidden="true"><g fill="#9FB3A6"><circle cx="38" cy="34" r="13"/><path d="M14 90Q14 54 38 54T62 90Z"/><circle cx="122" cy="34" r="13"/><path d="M98 90Q98 54 122 54T146 90Z"/></g><path d="M52 90Q52 50 80 50T108 90Z" fill="#136A3E"/><circle cx="80" cy="28" r="17" fill="#F2C414"/><text x="80" y="37" text-anchor="middle" font-family="Fredoka,Arial" font-weight="600" font-size="26" fill="#14301F">?</text></svg>',
+  lokasi: '<svg viewBox="0 0 160 90" aria-hidden="true"><circle cx="124" cy="24" r="11" fill="#F2C414"/><path d="M0 90L46 30 78 70 102 44 160 90Z" fill="#136A3E"/><path d="M0 90L30 62 60 90Z" fill="#0E5230"/></svg>',
+  video: '<svg viewBox="0 0 160 90" aria-hidden="true"><circle cx="80" cy="40" r="30" fill="#136A3E"/><path d="M71 25V55L97 40Z" fill="#F2C414"/><rect x="20" y="80" width="120" height="5" rx="2.5" fill="#9FB3A6"/><rect x="20" y="80" width="70" height="5" rx="2.5" fill="#136A3E"/><rect x="87" y="74" width="5" height="17" rx="2" fill="#B5533C"/></svg>',
+};
+
+function mediaHtml(m) {
+  if (!m) return "";
+  if (!m.src) {
+    return `<div class="media ph">${PH_ART[m.kind] || PH_ART.lokasi}<p>${esc(m.label || "Foto")}</p><small>placeholder</small></div>`;
+  }
+  if (m.kind === "video") return `<div class="media"><video id="vid" src="${esc(m.src)}" playsinline preload="auto"></video></div>`;
+  return `<div class="media"><img src="${esc(m.src)}" alt=""></div>`;
+}
+
+// Video: saat soal tampil, putar sampai detik stopAt lalu berhenti. Saat jawaban dibuka, lanjutkan.
+function runVideo(m) {
+  const v = $("vid");
+  if (!v) return;
+  const stop = Number(m.stopAt) || 0, start = Number(m.start) || 0;
+  const go = () => {
+    v.currentTime = m.reveal ? Math.max(start, stop - 2) : start;
+    v.play().catch(() => { v.controls = true; });
+    if (m.reveal || !stop) return;
+    const watch = () => {
+      if (!v.isConnected) return;
+      if (v.currentTime >= stop) { v.pause(); return; }
+      requestAnimationFrame(watch);
+    };
+    watch();
+  };
+  if (v.readyState >= 1) go(); else v.addEventListener("loadedmetadata", go, { once: true });
+}
+
 function optsHtml(q, reveal, counts) {
-  return '<div class="opts">' + q.options.map((o, i) => {
+  const long = q.options.some((o) => o.length > 20);
+  return `<div class="opts${long ? " long" : ""}">` + q.options.map((o, i) => {
     let cls = `opt o${i}`;
     if (reveal) cls += i === q.correct ? " right" : " dim";
     const cnt = reveal ? `<span class="cnt">${counts[i]}</span>` : "";
@@ -48,8 +84,9 @@ function render() {
   if (S.phase === "lobby") {
     main.innerHTML = `<div class="lobby">
       <div>
-        <p class="kicker f">REUNI ALUMNI HAJI 2023 · SESI 1</p>
-        <h1>“Pengetahuan Umum”</h1>
+        <p class="kicker f">REUNI ALUMNI HAJI 2023</p>
+        <h1>Kuis Alumni Haji</h1>
+        <p class="join" style="color:var(--g);font-weight:800">${S.sessions.map((x, i) => `Sesi ${i + 1} “${esc(x.name)}”`).join(" · ")}</p>
         <p class="join">Buka di HP, lalu masukkan nama:</p>
         <div class="url">${esc(joinUrl.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</div>
         <div class="names" id="names"></div>
@@ -59,6 +96,7 @@ function render() {
     const qr = qrcode(0, "M"); qr.addData(joinUrl); qr.make();
     $("qr").innerHTML = qr.createImgTag(10, 0);
     foot.innerHTML = `<span class="hint" id="hint"></span>
+      ${S.todo ? `<span class="hint warn">⚠ ${S.todo} soal masih memakai isi/kunci sementara</span>` : ""}
       <label class="hint" style="margin-right:1vw">Waktu per soal
         <select id="tl" style="font-size:2vh;padding:.3em;border-radius:8px">${[10, 15, 20, 30, 45].map((s) => `<option value="${s}">${s} detik</option>`).join("")}</select></label>
       <button class="btn" id="go">Mulai kuis ▸</button>`;
@@ -67,27 +105,41 @@ function render() {
   } else if (S.phase === "question" || S.phase === "reveal") {
     const q = S.question, rev = S.phase === "reveal";
     main.innerHTML = `<div class="q ${rev ? "small" : ""}">
-      <div class="rebus">${q.rebus}</div>
-      ${rev ? `<p class="answerline"><span class="badge" style="font-size:4vh;padding:.5vh 3vh">${esc(q.answer)}</span><br><span style="display:inline-block;margin-top:1.2vh">${esc(q.note)}</span></p>` : ""}
+      ${q.text ? `<h2 class="qtext${q.media ? "" : " solo"}">${esc(q.text)}</h2>` : ""}
+      ${q.rebus ? `<div class="rebus">${q.rebus}</div>` : ""}
+      ${mediaHtml(q.media)}
+      ${rev ? `<p class="answerline"><span class="badge" style="font-size:4vh;padding:.5vh 3vh">${esc(q.answer)}</span>${q.todo ? ` <span class="warn">(kunci sementara)</span>` : ""}${q.note ? `<br><span style="display:inline-block;margin-top:1.2vh">${esc(q.note)}</span>` : ""}</p>` : ""}
       ${optsHtml(q, rev, S.counts || [])}
     </div>`;
+    if (q.media) runVideo(q.media);
     main.querySelectorAll(".tt").forEach((el) => { if (el.textContent.length > 4) el.classList.add("long"); });
-    const last = S.qIndex + 1 >= S.total;
+    const last = S.isLast;
     foot.innerHTML = rev
       ? `<span class="hint">Spasi / → untuk lanjut</span><button class="btn" id="go">${last ? "Lihat juara ▸" : "Lihat peringkat ▸"}</button>`
       : `<span class="hint">Jawaban terbuka otomatis saat waktu habis atau semua sudah menjawab</span><button class="btn ghost" id="go">Buka jawaban sekarang</button>`;
     $("go").onclick = primary;
   } else if (S.phase === "leaderboard") {
-    const top = S.ranking.slice(0, 5);
-    main.innerHTML = `<div class="board"><h2>Peringkat sementara</h2>${top.map((r, i) =>
-      `<div class="row"><span class="rk">${i + 1}</span><span class="nm">${esc(r.name)}</span><span class="sc">${r.score}</span></div>`).join("") || "<p>Belum ada peserta.</p>"}</div>`;
+    const top = S.ranking.slice(0, S.winners);
+    main.innerHTML = `<div class="board interim"><h2>Peringkat sementara · ${S.winners} besar</h2><div class="cols">${top.map((r, i) =>
+      `<div class="row"><span class="rk">${i + 1}</span><span class="nm">${esc(r.name)}</span><span class="sc">${r.score}</span></div>`).join("") || "<p>Belum ada peserta.</p>"}</div></div>`;
     foot.innerHTML = `<span class="hint">Spasi / → untuk lanjut</span><button class="btn" id="go">Soal berikutnya ▸</button>`;
     $("go").onclick = primary;
+  } else if (S.phase === "intermission") {
+    main.innerHTML = `<div class="inter">
+      <p class="kicker f">SESI ${S.session} SELESAI · BERIKUTNYA</p>
+      <p class="sesn f">SESI ${S.session + 1}</p>
+      <h1>“${esc(S.sessionName)}”</h1>
+      <p class="sub">${esc(S.sessionSub || "")}</p>
+      <p class="cnt f">${S.total} soal · skor dilanjutkan</p>
+    </div>`;
+    foot.innerHTML = `<span class="hint">Spasi / → untuk lanjut</span><button class="btn" id="go">Mulai Sesi ${S.session + 1} ▸</button>`;
+    $("go").onclick = primary;
   } else if (S.phase === "end") {
-    const r = S.ranking, order = [1, 0, 2];
-    main.innerHTML = `<div class="board"><h2>Selamat kepada para juara!</h2>
+    const r = S.ranking, order = [1, 0, 2], rest = r.slice(3, S.winners);
+    main.innerHTML = `<div class="board final"><h2>Selamat kepada ${Math.min(S.winners, r.length) || ""} juara!</h2>
       <div class="podium">${order.map((i) => r[i] ? `<div class="pod p${i + 1}"><div class="nm">${esc(r[i].name)}</div>
-        <div class="blk"><span class="n">${i + 1}</span><span class="s">${r[i].score} poin</span></div></div>` : "").join("")}</div></div>`;
+        <div class="blk"><span class="n">${i + 1}</span><span class="s">${r[i].score} poin</span></div></div>` : "").join("")}</div>
+      <div class="rest">${rest.map((x, i) => `<div class="row"><span class="rk">${i + 4}</span><span class="nm">${esc(x.name)}</span><span class="sc">${x.score}</span></div>`).join("")}</div></div>`;
     foot.innerHTML = `<span class="hint">Jazakumullahu khairan. Semoga menjadi haji mabrur.</span>
       <button class="btn ghost" id="again">Main lagi (nama tetap, skor 0)</button>
       <button class="btn danger" id="reset">Reset semua</button>`;
@@ -105,12 +157,12 @@ function update() {
     if ($("tl")) $("tl").value = S.timeLimit;
     $("stat").innerHTML = "";
   } else if (S.phase === "question") {
-    $("stat").innerHTML = `<span>Soal ${S.qIndex + 1}/${S.total}</span><span>${S.answered}/${S.online} menjawab</span><span class="timer f" id="timer"></span>`;
+    $("stat").innerHTML = `<span>Sesi ${S.session + 1} · Soal ${S.num}/${S.total}</span><span>${S.answered}/${S.online} menjawab</span><span class="timer f" id="timer"></span>`;
     tick();
   } else if (S.phase === "reveal") {
-    $("stat").innerHTML = `<span>Soal ${S.qIndex + 1}/${S.total}</span><span>${S.answered} menjawab</span>`;
+    $("stat").innerHTML = `<span>Sesi ${S.session + 1} · Soal ${S.num}/${S.total}</span><span>${S.answered} menjawab</span>`;
   } else {
-    $("stat").innerHTML = S.phase === "leaderboard" ? `<span>Selesai ${S.qIndex + 1}/${S.total} soal</span>` : "";
+    $("stat").innerHTML = S.phase === "leaderboard" ? `<span>Sesi ${S.session + 1} · selesai ${S.num}/${S.total} soal</span>` : "";
   }
 }
 
@@ -118,7 +170,7 @@ function tick() {
   const t = $("timer");
   if (!t || !S || S.phase !== "question") return;
   const left = Math.max(0, Math.ceil((S.qEnd - conn.now()) / 1000));
-  const total = Math.min(S.timeLimit, Math.ceil((S.qEnd - conn.now()) / 1000));
+  const total = Math.min(Math.round((S.qEnd - S.qStart) / 1000), left);
   t.textContent = Math.max(0, total);
   t.classList.toggle("low", left <= 5);
 }
