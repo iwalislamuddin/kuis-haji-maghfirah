@@ -16,7 +16,7 @@ Ada 2 kuis terpisah yang dimainkan berurutan di room yang sama: **Kuis 1 “Peng
 
 ### 1. Deck slide Sesi 1 “Pengetahuan Umum” (Claude Slides artifact)
 - Link: https://claude.ai/artifact/4M2DZA4CMDQTk12hAsZmYW
-- Artifact masih 20 slide: cover → 18 soal → penutup. **Belum disesuaikan** dengan pencoretan 3 soal (Haji Mabrur, Tanah Suci, Miqat) yang sudah berlaku di aplikasi dan di `deck/project/`. Soal Bir Ali sudah dihapus.
+- Artifact 17 slide: cover → 15 soal → penutup. Sudah disamakan dengan `deck/project/` pada 12 Des 2026 (3 soal dicoret: Haji Mabrur, Tanah Suci, Miqat; gambar dan urutan baru). Kalau `deck/project/` berubah lagi, artifact harus diterbitkan ulang. Soal Bir Ali sudah dihapus.
 - Slide soal hanya berisi logo + gambar rebus (tanpa nomor/instruksi). Gambar tampil langsung tanpa bingkai/kartu dan tanpa tanda “+”. Rukun Islam = satu gambar lima tiang menumpu balok (`colonnade()`); Zamzam = tetes air + kaki bayi mengetuk tanah (`babyfoot`). Jawaban muncul saat diklik (fragment). Penjelasan di speaker notes.
 - Salinan file deck ada di `deck/project/` (format Slides artifact: `deck.json`, `deck.css`, `slides/*.html`).
 
