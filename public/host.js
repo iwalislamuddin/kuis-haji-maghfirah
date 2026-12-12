@@ -16,9 +16,32 @@ if (sessionStorage.getItem("pin")) login(sessionStorage.getItem("pin"));
 
 function send(t, extra = {}) { conn && conn.send({ t, ...extra }); }
 
+// Reset kapan saja (mis. setelah tes yang berhenti di tengah). Tombol kecil di pojok kanan atas.
+$("resetAll").onclick = (e) => {
+  e.currentTarget.blur();
+  if (confirm("RESET KUIS?\n\nSemua peserta dan skor dihapus, kuis kembali ke lobi (Kuis 1). Tidak bisa dibatalkan.")) send("reset", { keepPlayers: false });
+};
+
 document.addEventListener("keydown", (e) => {
   if (!S || e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
   if (e.key === " " || e.key === "Enter" || e.key === "ArrowRight") { e.preventDefault(); primary(); }
+  else if (e.key === "f" || e.key === "F") zoom();
+  else if (e.key === "Escape") zoom(false);
+});
+
+// Foto/video layar penuh: klik medianya atau tekan F; Esc / klik lagi untuk kembali.
+const Q_PHASES = ["standby", "question", "replay", "reveal"];
+let zPhase = "";
+function zoom(on) {
+  const m = document.querySelector(".q.hasmedia .media");
+  const z = !!m && (on === undefined ? !m.classList.contains("zoom") : on);
+  if (m) m.classList.toggle("zoom", z);
+  document.body.classList.toggle("zoomed", z);
+}
+$("main").addEventListener("click", (e) => {
+  if (!S || !e.target.closest(".q.hasmedia .media")) return;
+  if (S.phase === "standby" && e.target.id === "vid") return; // klik video siaga = putar
+  zoom();
 });
 function primary() {
   if (!S) return;
@@ -133,7 +156,7 @@ function render() {
       med.insertAdjacentHTML("afterend", tail);
       qEl.classList.toggle("small", rev);
     } else {
-      main.innerHTML = `<div class="q ${rev ? "small" : ""}" data-q="${S.qIndex}">${head}${mediaHtml(q.media)}${tail}</div>`;
+      main.innerHTML = `<div class="q ${rev ? "small" : ""}${q.media ? " hasmedia" : ""}" data-q="${S.qIndex}">${head}${mediaHtml(q.media)}${tail}</div>`;
     }
     if (q.media) runVideo(q.media);
     if ($("vid")) $("vid").onclick = () => { if (S.phase === "standby") primary(); };
@@ -186,6 +209,13 @@ function render() {
 }
 
 function update() {
+  // mode soal: header/footer tipis. Layar penuh ditutup saat jawaban dibuka atau soal berganti.
+  document.body.classList.toggle("qm", Q_PHASES.includes(S.phase));
+  if (zPhase !== S.phase + ":" + S.qIndex) {
+    const keep = zPhase.split(":")[1] === String(S.qIndex) && (S.phase === "question" || S.phase === "replay");
+    zPhase = S.phase + ":" + S.qIndex;
+    if (!keep) zoom(false);
+  }
   if (S.phase === "lobby") {
     const n = $("names");
     if (n) n.innerHTML = S.players.map((p) => `<span class="chip ${p.online ? "" : "off"}">${esc(p.name)}<button title="Keluarkan" data-id="${esc(p.id)}">×</button></span>`).join("");

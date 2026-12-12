@@ -48,7 +48,7 @@ export const QUESTIONS2 = [
   {
     id: "s2-video-1",
     text: "Apa lanjutan kalimatnya setelah “… sholat Asar …”?",
-    media: { kind: "video", src: "/media/s2-v1-7c3e91b2.mp4", start: 0, stopAt: 11.2, label: "Video 1" },
+    media: { kind: "video", src: "/media/s2-v1-7c3e91b2.mp4", start: 0, stopAt: 12.2, label: "Video 1" },
     options: ["secara berjamaah", "dengan khusyuk", "bersama-sama", "di Raudhah"],
     correct: 3,
     note: "",

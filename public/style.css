@@ -28,6 +28,8 @@ body.host { overflow: hidden; }
 .host .bar { position: fixed; left: 0; top: 0; bottom: 0; width: 1.4vh; background: var(--g); }
 .host header { display: flex; align-items: center; justify-content: space-between; padding: 2.4vh 4vw 0; height: 12vh; }
 .host header img { height: 8vh; }
+#resetAll { position: fixed; top: .4vh; left: 50%; transform: translateX(-50%); z-index: 50; background: none; color: var(--muted); font-size: 1.5vh; font-weight: 700; padding: .3vh .8vh; border-radius: 999px; opacity: .45; }
+#resetAll:hover { opacity: 1; background: #B5533C; color: #fff; }
 .host .stat { font-family: 'Fredoka', Arial, sans-serif; font-weight: 600; color: var(--g); font-size: 3vh; display: flex; gap: 3vw; align-items: center; }
 .host main { height: 76vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 4vw; }
 .host footer { position: fixed; bottom: 0; left: 0; right: 0; height: 12vh; display: flex; align-items: center; justify-content: flex-end; gap: 1vw; padding: 0 4vw; }
@@ -150,3 +152,28 @@ body.player { min-height: 100%; display: flex; flex-direction: column; }
 .ptext { font-size: 19px !important; font-weight: 800; color: var(--ink) !important; text-align: center; }
 .badge { display: inline-block; background: var(--g); color: var(--y); border-radius: 999px; padding: 6px 18px; font-family: 'Fredoka', Arial, sans-serif; font-weight: 600; font-size: 22px; }
 .conn { position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%); background: #8C2F23; color: #fff; padding: 6px 14px; border-radius: 999px; font-size: 14px; }
+
+/* ---------- HOST: mode soal (header/footer tipis) dan foto/video besar ---------- */
+body.qm header { height: 6vh; padding-top: .6vh; }
+body.qm header img { height: 4.4vh; }
+body.qm .stat { font-size: 2.5vh; }
+body.qm .timer { width: 5.4vh; height: 5.4vh; font-size: 2.8vh; }
+body.qm main { height: 86vh; }
+body.qm footer { height: 8vh; }
+body.qm footer .btn { font-size: 2vh; padding-top: 1vh; padding-bottom: 1vh; }
+.q.hasmedia { height: 100%; gap: 1.2vh; justify-content: center; }
+.q.hasmedia .qtext, .q.hasmedia.small .qtext { font-size: 3.8vh; flex: none; }
+.q.hasmedia .media { flex: 1 1 0; min-height: 0; height: auto; width: 100%; max-width: 92vw; cursor: zoom-in; }
+.q.hasmedia .media.ph { width: auto; }
+.q.hasmedia .opts { grid-template-columns: repeat(4, 1fr); gap: 1.2vh; flex: none; }
+.q.hasmedia .opt { font-size: 2.8vh; padding: 1.2vh 1.6vh; gap: 1.2vh; line-height: 1.1; }
+.q.hasmedia .opt .shape { width: 3.2vh; height: 3.2vh; flex: none; }
+.q.hasmedia .opt .cnt { font-size: 2.6vh; }
+.q.hasmedia .answerline { font-size: 2.2vh; flex: none; }
+.q.hasmedia .answerline .badge { font-size: 3vh !important; padding: .3vh 2.4vh !important; }
+/* layar penuh (klik foto/video atau tekan F) */
+.q.hasmedia .media.zoom { position: fixed; inset: 0; z-index: 40; width: 100vw; max-width: none; height: 100vh; background: #0B1F14; cursor: zoom-out; }
+.media.zoom img, .media.zoom video { border-radius: 0; background: none; }
+body.zoomed header { position: relative; z-index: 45; pointer-events: none; }
+body.zoomed header img { visibility: hidden; }
+body.zoomed .stat { color: #FFF8EA; text-shadow: 0 0 1vh #000, 0 0 .4vh #000; }
