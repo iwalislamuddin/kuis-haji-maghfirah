@@ -14,21 +14,21 @@
  "title": "Kuis Sesi 1 “Pengetahuan Umum” - Reuni Alumni Haji Maghfirah Travel 2023",
  "order": [
   "cover",
-  "rukun-islam",
+  "tawaf",
   "mina",
   "jabal-nur",
   "zamzam",
-  "jabal-rahmah",
   "gua-tsur",
   "tahallul",
-  "tawaf",
   "jumrah",
   "wukuf",
   "sai",
+  "jabal-rahmah",
   "tawaf-wada",
   "hajar-aswad",
   "ihram",
   "mabit",
+  "rukun-islam",
   "penutup"
  ],
  "cover": "cover",
@@ -39,7 +39,7 @@
   },
   "s2": {
    "description": "15 soal tebak istilah haji",
-   "start": "rukun-islam"
+   "start": "tawaf"
   },
   "s3": {
    "description": "Penutup",
