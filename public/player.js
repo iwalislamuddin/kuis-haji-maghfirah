@@ -49,7 +49,7 @@ function render() {
         <h1 style="margin-top:20px">Jawaban terkirim</h1><p>Tunggu jawaban dibuka di layar…</p></div>`;
       return;
     }
-    main.innerHTML = `<div class="ptimer">Sesi ${S.session + 1} · Soal ${S.num}/${S.total} · lihat layar! · <span id="pt"></span></div>
+    main.innerHTML = `<div class="ptimer">Kuis ${S.session + 1} · Soal ${S.num}/${S.total} · lihat layar! · <span id="pt"></span></div>
       ${S.text ? `<p class="ptext">${esc(S.text)}</p>` : ""}
       <div class="pgrid">${S.options.map((o, i) => `<button class="pbtn o${i}" data-i="${i}">${SHAPES[i]}<span>${esc(o)}</span></button>`).join("")}</div>`;
     main.querySelectorAll(".pbtn").forEach((b) => b.onclick = () => {
@@ -73,13 +73,15 @@ function render() {
   } else if (S.phase === "leaderboard") {
     main.innerHTML = `<div class="center"><p>Peringkat sementara</p><div class="big ok">#${S.rank}</div><p>${S.score} poin<br>Bersiap untuk soal berikutnya…</p></div>`;
   } else if (S.phase === "intermission") {
-    main.innerHTML = `<div class="center"><p>Sesi ${S.session} selesai · peringkat #${S.rank}</p>
-      <p style="letter-spacing:.15em;color:#8A6A12;font-weight:800;margin-top:14px">BERIKUTNYA · SESI ${S.session + 1}</p>
-      <h1>“${esc(S.sessionName)}”</h1><p>${S.total} soal. Skor dilanjutkan.<br>Bersiap…</p></div>`;
-  } else if (S.phase === "end") {
-    main.innerHTML = `<div class="center"><p>Kuis selesai! Peringkat akhir:</p><div class="big ok">#${S.rank}</div>
-      ${S.rank <= S.winners ? `<span class="badge">Masuk ${S.winners} besar!</span>` : ""}
-      <p>${S.score} poin dari ${S.played} soal</p><h1 style="font-size:24px;margin-top:16px">Jazakumullahu khairan</h1></div>`;
+    main.innerHTML = `<div class="center"><p>Kuis ${S.session} selesai${S.prevRank ? ` · peringkat #${S.prevRank}` : ""}</p>
+      <p style="letter-spacing:.15em;color:#8A6A12;font-weight:800;margin-top:14px">BERIKUTNYA · KUIS ${S.session + 1}</p>
+      <h1>“${esc(S.sessionName)}”</h1><p>${S.total} soal. Semua mulai lagi dari 0 poin.<br>Tetap di halaman ini, bersiap…</p></div>`;
+  } else if (S.phase === "podium" || S.phase === "end") {
+    const fin = S.phase === "end";
+    main.innerHTML = `<div class="center"><p>Kuis ${S.session + 1} selesai! Peringkat Bapak/Ibu:</p><div class="big ok">#${S.rank}</div>
+      ${S.rank <= S.winners ? `<span class="badge">Juara ${S.rank}! Silakan maju</span>` : ""}
+      <p>${S.score} poin dari ${S.played} soal</p>
+      ${fin ? `<h1 style="font-size:24px;margin-top:16px">Jazakumullahu khairan</h1>` : `<p style="margin-top:16px"><b>Tetap di halaman ini.</b><br>Kuis ${S.session + 2} segera dimulai.</p>`}</div>`;
   }
 }
 

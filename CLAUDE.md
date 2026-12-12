@@ -12,18 +12,18 @@ Bahasa: Indonesia. Peserta banyak yang sudah sepuh → huruf besar, alur sederha
 - Warna pilihan jawaban: ▲ `#B5533C`, ◆ `#2E6FB0`, ● `#8F6B10`, ■ `#136A3E` (bentuk + warna, aman untuk buta warna)
 
 ## Yang sudah selesai
-Kuis dibagi 2 sesi: **Sesi 1 “Pengetahuan Umum”** (tebak istilah haji, yang ada di repo ini) dan **Sesi 2 “Pengetahuan Khusus”** (belum dibuat; lihat Rencana berikutnya).
+Ada 2 kuis terpisah yang dimainkan berurutan di room yang sama: **Kuis 1 “Pengetahuan Umum”** (tebak istilah haji, 15 soal) dan **Kuis 2 “Pengetahuan Khusus”** (10 soal, isi masih placeholder). Di kode disebut “sesi”; di layar disebut “Kuis 1/Kuis 2”.
 
 ### 1. Deck slide Sesi 1 “Pengetahuan Umum” (Claude Slides artifact)
 - Link: https://claude.ai/artifact/4M2DZA4CMDQTk12hAsZmYW
-- 20 slide: cover → 18 soal (urutan diacak, Haji Mabrur tetap terakhir) → penutup. Soal Bir Ali sudah dihapus.
+- Artifact masih 20 slide: cover → 18 soal → penutup. **Belum disesuaikan** dengan pencoretan 3 soal (Haji Mabrur, Tanah Suci, Miqat) yang sudah berlaku di aplikasi dan di `deck/project/`. Soal Bir Ali sudah dihapus.
 - Slide soal hanya berisi logo + gambar rebus (tanpa nomor/instruksi). Gambar tampil langsung tanpa bingkai/kartu dan tanpa tanda “+”. Rukun Islam = satu gambar lima tiang menumpu balok (`colonnade()`); Zamzam = tetes air + kaki bayi mengetuk tanah (`babyfoot`). Jawaban muncul saat diklik (fragment). Penjelasan di speaker notes.
 - Salinan file deck ada di `deck/project/` (format Slides artifact: `deck.json`, `deck.css`, `slides/*.html`).
 
 ### 2. Live quiz ala Kahoot (folder ini)
 - Cloudflare Worker + 1 Durable Object (`Room`, SQLite) + static assets di `public/`.
 - `/` = halaman peserta (HP), `/host.html` = layar admin di proyektor (PIN dari secret `ADMIN_PIN`).
-- Alur fase: lobby → question → reveal → leaderboard → … → intermission (antar sesi) → … → end (12 juara).
+- Alur fase: lobby → question → reveal → leaderboard → … → podium (3 juara Kuis 1, jeda penyerahan hadiah) → intermission (judul Kuis 2, skor semua kembali 0) → … → end (3 juara Kuis 2).
 - Skor: benar 500–1000 (makin cepat makin besar), salah 0. Reveal otomatis saat waktu habis (alarm DO) atau semua peserta online sudah menjawab.
 - Kunci jawaban hanya di server (`src/questions.js`), tidak dikirim ke HP sebelum reveal.
 - Sudah diuji lokal (`wrangler dev`) dengan 1 admin + 3 peserta, satu putaran penuh sampai podium.
@@ -32,8 +32,8 @@ Kuis dibagi 2 sesi: **Sesi 1 “Pengetahuan Umum”** (tebak istilah haji, yang 
 
 ### 3. Sesi 2 “Pengetahuan Khusus” di aplikasi live quiz (kerangka, isi masih placeholder)
 - Soal ditulis tangan di `src/questions2.js` (10 soal; petunjuk pengisian ada di komentar atas file). Tidak lewat `tools/gen_q.py` dan belum ada deck slide-nya.
-- Sesi 1 dan Sesi 2 dimainkan **dalam sekali main** (28 soal, skor menyambung). Daftar `SESSIONS` di `src/index.js`; setelah peringkat soal terakhir Sesi 1 ada fase `intermission` (slide peralihan), lalu langsung soal Sesi 2. Nomor soal ditampilkan per sesi.
-- Layar akhir menampilkan **12 juara** (`WINNERS` di `src/index.js`): podium 3 besar + daftar peringkat 4–12. Peringkat sementara di antara soal juga 12 besar (dua kolom). HP peserta yang masuk 12 besar mendapat tanda.
+- Kuis 1 dan Kuis 2 **terpisah skor dan juaranya**, tetapi peserta tidak keluar room dan tidak daftar ulang. Daftar `SESSIONS` di `src/index.js`. Setelah soal terakhir Kuis 1: fase `podium` (lanjut hanya lewat tombol, bukan spasi) → `intermission` (hasil Kuis 1 disimpan di `state.results`, skor di-nol-kan) → soal Kuis 2 → `end`.
+- Tiap kuis **3 juara** (`WINNERS`), tampil sebagai podium. Peringkat sementara di antara soal 12 besar (`BOARD`, dua kolom). HP peserta yang juara mendapat tanda “Juara N”.
 - Tipe soal baru: teks pertanyaan (`text`), foto/video (`media`, tampil di proyektor saja), waktu khusus per soal (`time`). Video berhenti di detik `stopAt` dan lanjut saat jawaban dibuka. `srcReveal` = foto yang tampil saat jawaban dibuka.
 - File foto/video ditaruh di `public/media/`. Selama `media.src` masih `null`, layar menampilkan gambar placeholder.
 - Soal bertanda `todo: true` = pilihan/kunci masih sementara (lobi admin menampilkan peringatan). Yang masih menunggu user: foto + nama (soal 1 dan 7), video + pilihan kata (soal 2), foto + kunci lokasi (soal 5 dan 6). Kunci soal 9 (Ust. Ahmad Hatta) dan soal 10 (Amanah) sudah dikonfirmasi user.
@@ -43,15 +43,16 @@ Kuis dibagi 2 sesi: **Sesi 1 “Pengetahuan Umum”** (tebak istilah haji, yang 
 - `/undian` = halaman peserta (isi nama), `/undian-host` = layar admin di proyektor (PIN sama, `ADMIN_PIN`).
 - Durable Object sendiri: `Doorprize` di `src/doorprize.js` (binding `DOORPRIZE`, migrasi `v2`), WebSocket di `/ws/undian`. File layar: `public/undian*.{html,js,css}`.
 - Alur: fase `daftar` (QR + nama masuk, admin bisa tambah nama manual untuk yang tanpa HP) → fase `undi` (pendaftaran ditutup). Satu nama per HP.
-- Pemenang dipilih di server (acak kriptografis); layar hanya menganimasikan menuju nama itu. Cara undi dirotasi otomatis tiap undian (daftar `MODES` di `public/undian-host.js`): roda putar → koper bagasi → balap unta (semua nama ikut) → kartu terbang → mancing ikan → pohon kurma. Admin bisa memilih sendiri lewat tombol ikon.
-- Hadiah utama: tombol “👑 Hadiah utama” = cara `eliminasi` (kartu nama seragam hilang satu per satu dengan zoom-out + fade, tanpa reposisi; kartu terakhir bergeser ke tengah), di luar rotasi.
+- Pemenang dipilih di server (acak kriptografis); layar hanya menganimasikan menuju nama itu. Satu-satunya cara undi: **balap unta** (semua nama yang belum menang ikut berlari). Admin memilih **1, 2, atau 3 pemenang** per balap (`draw{count}`; `draw.picks` urut juara). Cara lain (roda, koper, kartu, mancing, kurma, eliminasi) sudah dihapus atas permintaan user.
+- Tidak ada cara khusus hadiah utama: diundi dengan balap unta juga (1 pemenang).
 - Rencana acara: ±60 peserta, 20–22 door prize biasa, 1 hadiah utama.
-- Yang sudah menang tidak diundi lagi. “Tidak hadir” = hadiah hangus, nama dicoret, undi ulang.
+- Yang sudah menang tidak diundi lagi. “Tidak hadir” (per nama pemenang) = hadiah hangus, nama dicoret.
 
 ## Sumber soal (satu sumber untuk slide dan aplikasi)
 - `tools/make.py`: ikon SVG rebus (dict `ICON`), daftar soal `PUZ` (id, simbol, jawaban, catatan), dan generator file deck → `deck/project/`.
 - `tools/gen_q.py`: memakai `make.py`, menambahkan 4 pilihan ganda (`OPTS`, jawaban benar selalu elemen pertama di sumber), lalu menulis `src/questions.js`. Posisi jawaban benar diseimbangkan dengan seed tetap.
-- Ubah soal → edit `tools/make.py`/`tools/gen_q.py` → jalankan `python3 tools/gen_q.py` (sekaligus menulis ulang deck dan `questions.js`).
+- Ubah soal → edit `tools/make.py`/`tools/gen_q.py` → jalankan `python3 tools/gen_q.py` (sekaligus menulis ulang deck dan `questions.js`). Di Windows: `PYTHONUTF8=1 python tools/gen_q.py`.
+- Soal yang dicoret didaftar di `HAPUS` (`tools/make.py`), disaring setelah pengacakan agar urutan soal lain tetap.
 - Koreksi penting: huruf S-S-P-Z-H = **Rukun Islam** (bukan Rukun Iman seperti di draf awal user).
 
 ## Rencana berikutnya (belum dikerjakan)

@@ -22,7 +22,7 @@ document.addEventListener("keydown", (e) => {
 });
 function primary() {
   if (!S) return;
-  if (S.phase === "end") return;
+  if (S.phase === "end" || S.phase === "podium") return;
   send("next");
 }
 
@@ -86,7 +86,7 @@ function render() {
       <div>
         <p class="kicker f">REUNI ALUMNI HAJI 2023</p>
         <h1>Kuis Alumni Haji</h1>
-        <p class="join" style="color:var(--g);font-weight:800">${S.sessions.map((x, i) => `Sesi ${i + 1} “${esc(x.name)}”`).join(" · ")}</p>
+        <p class="join" style="color:var(--g);font-weight:800">${S.sessions.map((x, i) => `Kuis ${i + 1} “${esc(x.name)}”`).join(" · ")}</p>
         <p class="join">Buka di HP, lalu masukkan nama:</p>
         <div class="url">${esc(joinUrl.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</div>
         <div class="names" id="names"></div>
@@ -115,35 +115,43 @@ function render() {
     main.querySelectorAll(".tt").forEach((el) => { if (el.textContent.length > 4) el.classList.add("long"); });
     const last = S.isLast;
     foot.innerHTML = rev
-      ? `<span class="hint">Spasi / → untuk lanjut</span><button class="btn" id="go">${last ? "Lihat juara ▸" : "Lihat peringkat ▸"}</button>`
+      ? `<span class="hint">Spasi / → untuk lanjut</span><button class="btn" id="go">${last ? `Lihat juara Kuis ${S.session + 1} ▸` : "Lihat peringkat ▸"}</button>`
       : `<span class="hint">Jawaban terbuka otomatis saat waktu habis atau semua sudah menjawab</span><button class="btn ghost" id="go">Buka jawaban sekarang</button>`;
     $("go").onclick = primary;
   } else if (S.phase === "leaderboard") {
-    const top = S.ranking.slice(0, S.winners);
-    main.innerHTML = `<div class="board interim"><h2>Peringkat sementara · ${S.winners} besar</h2><div class="cols">${top.map((r, i) =>
+    const top = S.ranking.slice(0, S.board);
+    main.innerHTML = `<div class="board interim"><h2>Peringkat sementara Kuis ${S.session + 1} · ${S.board} besar</h2><div class="cols">${top.map((r, i) =>
       `<div class="row"><span class="rk">${i + 1}</span><span class="nm">${esc(r.name)}</span><span class="sc">${r.score}</span></div>`).join("") || "<p>Belum ada peserta.</p>"}</div></div>`;
     foot.innerHTML = `<span class="hint">Spasi / → untuk lanjut</span><button class="btn" id="go">Soal berikutnya ▸</button>`;
     $("go").onclick = primary;
   } else if (S.phase === "intermission") {
     main.innerHTML = `<div class="inter">
-      <p class="kicker f">SESI ${S.session} SELESAI · BERIKUTNYA</p>
-      <p class="sesn f">SESI ${S.session + 1}</p>
+      <p class="kicker f">KUIS ${S.session} SELESAI · BERIKUTNYA</p>
+      <p class="sesn f">KUIS ${S.session + 1}</p>
       <h1>“${esc(S.sessionName)}”</h1>
       <p class="sub">${esc(S.sessionSub || "")}</p>
-      <p class="cnt f">${S.total} soal · skor dilanjutkan</p>
+      <p class="cnt f">${S.total} soal · semua mulai lagi dari 0 poin</p>
     </div>`;
-    foot.innerHTML = `<span class="hint">Spasi / → untuk lanjut</span><button class="btn" id="go">Mulai Sesi ${S.session + 1} ▸</button>`;
+    foot.innerHTML = `<span class="hint">Spasi / → untuk lanjut</span><button class="btn" id="go">Mulai Kuis ${S.session + 1} ▸</button>`;
     $("go").onclick = primary;
-  } else if (S.phase === "end") {
-    const r = S.ranking, order = [1, 0, 2], rest = r.slice(3, S.winners);
-    main.innerHTML = `<div class="board final"><h2>Selamat kepada ${Math.min(S.winners, r.length) || ""} juara!</h2>
+  } else if (S.phase === "podium" || S.phase === "end") {
+    // juara kuis yang baru selesai: 3 besar
+    const r = S.ranking, order = [1, 0, 2], fin = S.phase === "end";
+    main.innerHTML = `<div class="board"><p class="kicker f" style="color:#8A6A12;letter-spacing:.3em;font-size:2.6vh;margin:0">JUARA KUIS ${S.session + 1}</p>
+      <h2>“${esc(S.sessionName)}”</h2>
       <div class="podium">${order.map((i) => r[i] ? `<div class="pod p${i + 1}"><div class="nm">${esc(r[i].name)}</div>
-        <div class="blk"><span class="n">${i + 1}</span><span class="s">${r[i].score} poin</span></div></div>` : "").join("")}</div>
-      <div class="rest">${rest.map((x, i) => `<div class="row"><span class="rk">${i + 4}</span><span class="nm">${esc(x.name)}</span><span class="sc">${x.score}</span></div>`).join("")}</div></div>`;
+        <div class="blk"><span class="n">${i + 1}</span><span class="s">${r[i].score} poin</span></div></div>` : "").join("")}</div></div>`;
+    if (!fin) {
+      // tombol saja (tanpa spasi), supaya tidak terlewat saat penyerahan hadiah
+      foot.innerHTML = `<span class="hint">Penyerahan hadiah Kuis ${S.session + 1}. Peserta tetap di halaman kuis.</span>
+        <button class="btn" id="go">Lanjut ke Kuis ${S.session + 2} ▸</button>`;
+      $("go").onclick = () => send("next");
+      return;
+    }
     foot.innerHTML = `<span class="hint">Jazakumullahu khairan. Semoga menjadi haji mabrur.</span>
       <button class="btn ghost" id="again">Main lagi (nama tetap, skor 0)</button>
       <button class="btn danger" id="reset">Reset semua</button>`;
-    $("again").onclick = () => confirm("Mulai ulang dengan peserta yang sama? Skor kembali 0.") && send("reset", { keepPlayers: true });
+    $("again").onclick = () => confirm("Mulai ulang dari Kuis 1 dengan peserta yang sama? Skor kembali 0.") && send("reset", { keepPlayers: true });
     $("reset").onclick = () => confirm("Hapus semua peserta dan skor?") && send("reset", { keepPlayers: false });
   }
 }
@@ -157,12 +165,12 @@ function update() {
     if ($("tl")) $("tl").value = S.timeLimit;
     $("stat").innerHTML = "";
   } else if (S.phase === "question") {
-    $("stat").innerHTML = `<span>Sesi ${S.session + 1} · Soal ${S.num}/${S.total}</span><span>${S.answered}/${S.online} menjawab</span><span class="timer f" id="timer"></span>`;
+    $("stat").innerHTML = `<span>Kuis ${S.session + 1} · Soal ${S.num}/${S.total}</span><span>${S.answered}/${S.online} menjawab</span><span class="timer f" id="timer"></span>`;
     tick();
   } else if (S.phase === "reveal") {
-    $("stat").innerHTML = `<span>Sesi ${S.session + 1} · Soal ${S.num}/${S.total}</span><span>${S.answered} menjawab</span>`;
+    $("stat").innerHTML = `<span>Kuis ${S.session + 1} · Soal ${S.num}/${S.total}</span><span>${S.answered} menjawab</span>`;
   } else {
-    $("stat").innerHTML = S.phase === "leaderboard" ? `<span>Sesi ${S.session + 1} · selesai ${S.num}/${S.total} soal</span>` : "";
+    $("stat").innerHTML = S.phase === "leaderboard" ? `<span>Kuis ${S.session + 1} · selesai ${S.num}/${S.total} soal</span>` : "";
   }
 }
 

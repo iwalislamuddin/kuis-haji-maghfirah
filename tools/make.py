@@ -131,6 +131,11 @@ PUZ = [
     ("tawaf-wada", ["tawaf", "plane"], "Tawaf Wada’", "Jawaban: TAWAF WADA’. Tawaf perpisahan sebelum meninggalkan Makkah, lalu pulang ke tanah air."),
     ("haji-mabrur", ["kabah", "badge", "tree"], "Haji Mabrur", "Jawaban: HAJI MABRUR. Haji (Ka’bah) yang diterima (centang), dan balasannya tidak lain adalah surga (taman). Semoga kita semua termasuk di dalamnya. Aamiin."),
 ]
+import random
+rest = PUZ[:-1]; random.Random(7).shuffle(rest); PUZ = rest + [PUZ[-1]]
+# Soal yang dicoret user. Disaring setelah pengacakan supaya urutan soal lain tidak berubah.
+HAPUS = {"haji-mabrur", "tanah-suci", "miqat"}
+PUZ = [p for p in PUZ if p[0] not in HAPUS]
 N = len(PUZ)
 
 def tile(item):
@@ -217,8 +222,6 @@ section{{padding:128px;background:var(--cream);font-family:'Nunito',Arial,sans-s
 .cover .sub{{font-size:40px;color:#CFE3D4;margin:0;width:900px;line-height:1.3}}
 """
 
-import random
-rest = PUZ[:-1]; random.Random(7).shuffle(rest); PUZ = rest + [PUZ[-1]]
 order = ["cover"] + [p[0] for p in PUZ] + ["penutup"]
 deck = {
     "v": 5, "createdOnFiles": {"v": 1, "at": "2026-12-05T07:13:57Z"}, "lists": "css",

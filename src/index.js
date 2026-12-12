@@ -3,13 +3,15 @@ import { QUESTIONS } from "./questions.js";
 import { QUESTIONS2 } from "./questions2.js";
 export { Doorprize } from "./doorprize.js";
 
-// Semua sesi dimainkan berurutan dalam sekali main. Di antara dua sesi ada layar peralihan.
+// Tiap sesi = satu kuis tersendiri (Kuis 1, Kuis 2) dengan skor dan juaranya sendiri.
+// Peserta tetap di room yang sama: setelah podium Kuis 1, skor kembali 0 dan Kuis 2 dimulai.
 const SESSIONS = [
   { name: "Pengetahuan Umum", sub: "Tebak istilah haji dari gambar", questions: QUESTIONS },
   { name: "Pengetahuan Khusus", sub: "Seberapa berkesan perjalanan haji Bapak/Ibu?", questions: QUESTIONS2 },
 ];
 const ALL = SESSIONS.flatMap((x) => x.questions);
-const WINNERS = 12; // jumlah juara yang ditampilkan di akhir
+const WINNERS = 3; // jumlah juara tiap kuis (podium)
+const BOARD = 12;  // jumlah nama di peringkat sementara
 
 // Posisi soal ke-i di dalam sesinya.
 function locate(i) {
@@ -52,13 +54,14 @@ export default {
 
 function freshState() {
   return {
-    phase: "lobby", // lobby | intermission | question | reveal | leaderboard | end
+    phase: "lobby", // lobby | question | reveal | leaderboard | podium (juara kuis) | intermission | end (juara kuis terakhir)
     qIndex: -1,
     qStart: 0,
     qEnd: 0,
     timeLimit: DEFAULT_TIME,
     players: {}, // id -> { name, score, last: {q, correct, points} }
     answers: {}, // id -> { choice, points } untuk soal saat ini
+    results: [], // per kuis yang sudah selesai: [{ id, name, score }] urut peringkat
   };
 }
 
@@ -67,6 +70,7 @@ export class Room extends DurableObject {
     super(ctx, env);
     ctx.blockConcurrencyWhile(async () => {
       this.state = (await ctx.storage.get("state")) || freshState();
+      if (!this.state.results) this.state.results = [];
     });
   }
 
@@ -80,7 +84,7 @@ export class Room extends DurableObject {
     const upcoming = s.phase === "lobby" || s.phase === "intermission";
     const loc = locate(Math.max(0, Math.min(ALL.length - 1, upcoming ? s.qIndex + 1 : s.qIndex)));
     return { session: loc.session, sessionName: SESSIONS[loc.session].name, sessionSub: SESSIONS[loc.session].sub,
-      num: loc.num, total: loc.total, isLast: s.qIndex + 1 >= ALL.length, winners: WINNERS };
+      num: loc.num, total: loc.total, isLast: loc.num >= loc.total, winners: WINNERS, board: BOARD };
   }
 
   async fetch(request) {
@@ -167,12 +171,15 @@ export class Room extends DurableObject {
 
   async next() {
     const s = this.state;
-    if (s.phase === "lobby" || s.phase === "leaderboard" || s.phase === "intermission") {
-      if (s.qIndex + 1 >= this.qs.length) { s.phase = "end"; await this.save(); this.broadcast(); return; }
-      // pindah sesi: tampilkan layar peralihan dulu
-      if (s.phase === "leaderboard" && locate(s.qIndex + 1).session !== locate(s.qIndex).session) {
-        s.phase = "intermission"; await this.save(); this.broadcast(); return;
-      }
+    if (s.phase === "podium") {
+      // Kuis ini selesai: simpan hasilnya, lalu semua peserta mulai kuis berikutnya dari skor 0.
+      s.results[locate(s.qIndex).session] = this.ranking();
+      for (const p of Object.values(s.players)) { p.score = 0; p.last = null; }
+      s.phase = "intermission";
+      await this.save();
+      this.broadcast();
+    } else if (s.phase === "lobby" || s.phase === "leaderboard" || s.phase === "intermission") {
+      if (s.qIndex + 1 >= this.qs.length) return;
       s.qIndex += 1;
       s.phase = "question";
       s.answers = {};
@@ -184,7 +191,9 @@ export class Room extends DurableObject {
     } else if (s.phase === "question") {
       await this.reveal();
     } else if (s.phase === "reveal") {
-      s.phase = s.qIndex + 1 >= this.qs.length ? "end" : "leaderboard";
+      // soal terakhir sebuah kuis langsung ke podium juaranya
+      const loc = locate(s.qIndex);
+      s.phase = s.qIndex + 1 >= this.qs.length ? "end" : loc.num >= loc.total ? "podium" : "leaderboard";
       await this.save();
       this.broadcast();
     }
@@ -277,11 +286,15 @@ export class Room extends DurableObject {
     const ranking = this.ranking();
     const rank = ranking.findIndex((r) => r.id === id) + 1;
     const q = s.qIndex >= 0 ? this.qs[s.qIndex] : null;
+    // soal pertama kuis yang sedang berjalan, untuk menghitung berapa soal yang diikuti peserta ini
+    const cur = locate(Math.max(0, s.qIndex));
+    const start = Math.max(0, s.qIndex) - (cur.num - 1);
+    const prev = s.phase === "intermission" ? (s.results[ses.session - 1] || []).findIndex((r) => r.id === id) + 1 : 0;
     const view = {
-      t: "state", role: "player", joined: true, now: Date.now(),
+      t: "state", role: "player", joined: true, now: Date.now(), prevRank: prev,
       ...ses, name: p.name, score: p.score, rank, count: ranking.length,
       phase: s.phase, qIndex: s.qIndex,
-      played: this.qs.length - Math.min(p.firstQ || 0, this.qs.length),
+      played: cur.total - Math.min(Math.max(0, (p.firstQ || 0) - start), cur.total),
       qStart: s.qStart, qEnd: s.qEnd,
       answered: s.phase === "question" ? (s.answers[id] ? s.answers[id].choice : null) : null,
     };

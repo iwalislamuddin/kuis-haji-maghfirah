@@ -3,7 +3,7 @@ import { DurableObject } from "cloudflare:workers";
 // Undian door prize. Terpisah dari kuis: peserta mendaftarkan nama di /undian,
 // admin mengundi di /undian-host. Pemenang dipilih di server; layar hanya menganimasikan.
 const MAX_ENTRIES = 600;
-const MODES = ["roda", "koper", "unta", "kartu", "mancing", "kurma", "eliminasi"];
+const MAX_PICKS = 3; // pemenang per satu kali balap unta
 
 function freshState() {
   return {
@@ -11,7 +11,7 @@ function freshState() {
     entries: {},     // id -> { name, manual }
     winners: [],     // { id, name, prize }
     gone: [],        // id yang sudah terpanggil tetapi tidak hadir (tidak diundi lagi)
-    draw: null,      // { seq, mode, id, name, prize, shown }
+    draw: null,      // { seq, picks: [{ id, name }] urut juara, prize, shown }
     seq: 0,
   };
 }
@@ -31,6 +31,7 @@ export class Doorprize extends DurableObject {
     super(ctx, env);
     ctx.blockConcurrencyWhile(async () => {
       this.state = (await ctx.storage.get("state")) || freshState();
+      if (this.state.draw && !this.state.draw.picks) this.state.draw = null; // bentuk lama
     });
   }
 
@@ -89,7 +90,7 @@ export class Doorprize extends DurableObject {
       if (!name || Object.keys(s.entries).length >= MAX_ENTRIES) return;
       s.entries["m-" + crypto.randomUUID()] = { name, manual: true };
     } else if (msg.t === "remove" && s.entries[msg.id]) {
-      if (s.draw && s.draw.id === msg.id) return;
+      if (s.draw && s.draw.picks.some((p) => p.id === msg.id)) return;
       delete s.entries[msg.id];
       s.gone = s.gone.filter((x) => x !== msg.id);
       s.winners = s.winners.filter((w) => w.id !== msg.id);
@@ -101,17 +102,24 @@ export class Doorprize extends DurableObject {
       if (s.phase !== "undi" || (s.draw && !s.draw.shown)) return;
       const pool = this.eligibleIds();
       if (!pool.length) return;
-      const id = pool[randInt(pool.length)];
+      // 1–3 pemenang sekaligus, urut juara (finis pertama, kedua, ketiga)
+      const n = Math.min(pool.length, Math.max(1, Math.min(MAX_PICKS, Math.round(Number(msg.count)) || 1)));
+      const picks = [];
+      for (let k = 0; k < n; k++) {
+        const id = pool.splice(randInt(pool.length), 1)[0];
+        picks.push({ id, name: s.entries[id].name });
+      }
       s.seq += 1;
-      s.draw = { seq: s.seq, mode: MODES.includes(msg.mode) ? msg.mode : "roda", id, name: s.entries[id].name, prize: cleanPrize(msg.prize), shown: false };
+      s.draw = { seq: s.seq, picks, prize: cleanPrize(msg.prize), shown: false };
     } else if (msg.t === "shown" && s.draw && !s.draw.shown && msg.seq === s.draw.seq) {
       s.draw.shown = true;
-      s.winners.push({ id: s.draw.id, name: s.draw.name, prize: s.draw.prize });
-    } else if (msg.t === "void" && s.draw && s.draw.shown) {
+      for (const p of s.draw.picks) s.winners.push({ id: p.id, name: p.name, prize: s.draw.prize });
+    } else if (msg.t === "void" && s.draw && s.draw.shown && s.draw.picks.some((p) => p.id === msg.id)) {
       // pemenang tidak hadir: hadiah hangus, nama tidak diundi lagi
-      s.winners = s.winners.filter((w) => w.id !== s.draw.id);
-      s.gone.push(s.draw.id);
-      s.draw = null;
+      s.winners = s.winners.filter((w) => w.id !== msg.id);
+      s.gone.push(msg.id);
+      s.draw.picks = s.draw.picks.filter((p) => p.id !== msg.id);
+      if (!s.draw.picks.length) s.draw = null;
     } else if (msg.t === "clear" && s.draw && s.draw.shown) {
       s.draw = null;
     } else if (msg.t === "reset") {
