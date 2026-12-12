@@ -43,7 +43,8 @@ export default {
       if (request.headers.get("Upgrade") !== "websocket") {
         return new Response("Expected WebSocket", { status: 426 });
       }
-      const role = url.searchParams.get("role") === "host" ? "host" : "player";
+      // undian hanya untuk admin: tanpa PIN tidak bisa tersambung sama sekali
+      const role = url.searchParams.get("role") === "host" || url.pathname === "/ws/undian" ? "host" : "player";
       if (role === "host") {
         if (!env.ADMIN_PIN || url.searchParams.get("pin") !== String(env.ADMIN_PIN)) {
           return new Response("PIN admin salah", { status: 403 });

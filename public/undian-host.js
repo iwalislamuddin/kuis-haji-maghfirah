@@ -1,7 +1,7 @@
-// Layar admin door prize: kumpulkan nama (QR), lalu undi dengan balap unta (1–3 pemenang sekali balap).
+// Layar admin door prize: admin mengisi daftar nama, lalu undi dengan balap unta (1–3 pemenang sekali balap).
+// Peserta tidak membuka apa pun di HP; mereka menonton layar ini di proyektor.
 // Pemenang dipilih server; di sini hanya animasi menuju nama yang sudah ditentukan.
 const $ = (id) => document.getElementById(id);
-const joinUrl = location.origin + "/undian";
 const COLORS = [["#136A3E", "#FFF8EA"], ["#F2C414", "#14301F"], ["#B5533C", "#FFF8EA"], ["#2E6FB0", "#FFF8EA"], ["#C49A2C", "#14301F"], ["#0E5230", "#FFF8EA"]];
 let conn = null, S = null, phaseKey = "", footKey = "", idleKey = "";
 let count = Math.min(3, Math.max(1, +localStorage.getItem("dpCount") || 1)); // pemenang per balap
@@ -76,18 +76,12 @@ function onState(m) {
 function build() {
   const main = $("main");
   if (S.phase === "daftar") {
-    main.innerHTML = `<div class="lobby">
-      <div>
-        <p class="kicker f">REUNI ALUMNI HAJI 2023</p>
-        <h1>Undian Door Prize</h1>
-        <p class="join">Mau ikut? Buka di HP, lalu tulis nama:</p>
-        <div class="url">${esc(joinUrl.replace(/^https?:\/\//, ""))}</div>
-        <div class="names dpnames" id="names"></div>
-      </div>
-      <div class="qr" id="qr"></div>
+    main.innerHTML = `<div class="dplist">
+      <p class="kicker f">REUNI ALUMNI HAJI 2023</p>
+      <h1>Undian Door Prize</h1>
+      <p class="join" id="joinMsg"></p>
+      <div class="names dpnames" id="names"></div>
     </div>`;
-    const qr = qrcode(0, "M"); qr.addData(joinUrl); qr.make();
-    $("qr").innerHTML = qr.createImgTag(10, 0);
   } else {
     main.innerHTML = `<div class="dp"><div id="stage"></div>
       <aside class="wins"><h3>🎁 Pemenang</h3><ol id="wins"></ol><button id="rewin">Ulang dari awal (nama tetap)</button></aside></div>`;
@@ -104,9 +98,9 @@ function update() {
   if (S.phase === "daftar") {
     const n = $("names");
     n.classList.toggle("many", S.entries.length > 30);
-    n.innerHTML = S.entries.map((e) => `<span class="chip ${e.online || e.manual ? "" : "off"}">${esc(e.name)}<button title="Hapus" data-id="${esc(e.id)}">×</button></span>`).join("");
+    $("joinMsg").textContent = S.entries.length ? `${S.entries.length} nama ikut diundi` : "Belum ada nama. Klik “Tempel daftar nama” di bawah.";
+    n.innerHTML = S.entries.map((e) => `<span class="chip">${esc(e.name)}<button title="Hapus" data-id="${esc(e.id)}">×</button></span>`).join("");
     n.querySelectorAll("button").forEach((b) => b.onclick = () => confirm("Hapus nama ini dari undian?") && send("remove", { id: b.dataset.id }));
-    n.scrollTop = n.scrollHeight;
     foot("daftar");
     return;
   }
@@ -126,22 +120,27 @@ function update() {
 
 function foot(state) {
   const k = S.phase + ":" + state + ":" + (state === "ready" ? count : state === "won" ? S.draw.picks.map((p) => p.id).join(",") : "");
-  if (k === footKey) { if (state === "ready") $("go").disabled = !pool().length; return; }
+  if (k === footKey) {
+    if (state === "ready") $("go").disabled = !pool().length;
+    if (state === "daftar") $("go").disabled = !S.entries.length;
+    return;
+  }
   footKey = k;
   const f = $("foot");
   if (state === "daftar") {
-    f.innerHTML = `<span class="left"><input type="text" id="add" maxlength="24" placeholder="Tambah nama (tanpa HP)"><button class="btn ghost sm" id="addb">＋ Tambah</button>
+    f.innerHTML = `<span class="left"><input type="text" id="add" maxlength="24" placeholder="Tambah satu nama"><button class="btn ghost sm" id="addb">＋ Tambah</button>
       <button class="btn ghost sm" id="bulk">📋 Tempel daftar nama</button>
       <button class="btn danger sm" id="reset">Kosongkan</button></span>
-      <button class="btn" id="go">Tutup pendaftaran &amp; mulai undian ▸</button>`;
+      <button class="btn" id="go">Mulai undian ▸</button>`;
     const add = () => { const v = $("add").value.trim(); if (v) { send("add", { name: v }); $("add").value = ""; } $("add").focus(); };
     $("addb").onclick = add;
     $("add").onkeydown = (e) => { if (e.key === "Enter") add(); };
     $("bulk").onclick = openBulk;
     $("reset").onclick = () => confirm("Hapus SEMUA nama dan pemenang?") && send("reset", { keepNames: false });
+    $("go").disabled = !S.entries.length;
     $("go").onclick = () => send("phase", { p: "undi" });
   } else if (state === "ready") {
-    f.innerHTML = `<span class="left"><button class="btn ghost sm" id="back">◂ Pendaftaran</button>
+    f.innerHTML = `<span class="left"><button class="btn ghost sm" id="back">◂ Daftar nama</button>
       <span class="hint">Pemenang sekali balap:</span>
       <span class="modes">${[1, 2, 3].map((n) => `<button data-n="${n}" class="${n === count ? "on" : ""}">${n}</button>`).join("")}</span></span>
       <input type="text" id="prize" maxlength="40" placeholder="Hadiah (boleh kosong)">
@@ -167,7 +166,7 @@ function foot(state) {
   }
 }
 
-// ---------- tempel daftar nama (peserta tidak perlu mendaftar sendiri) ----------
+// ---------- tempel daftar nama ----------
 const NAME_MAX = 24; // sama dengan batas di server
 // Satu nama per baris; nomor urut di depan ("1. ", "2) ") dibuang. Nama kembar dan yang sudah terdaftar dilewati.
 function parseNames(text) {
@@ -226,7 +225,7 @@ function idle() {
   const st = $("stage");
   if (!p.length) {
     st.innerHTML = `<div class="idle"><div class="em">🎁</div><h2>${S.entries.length ? "Semua nama sudah terundi" : "Belum ada nama"}</h2>
-      <p>${S.entries.length ? "Alhamdulillah, door prize selesai." : "Kembali ke pendaftaran untuk mengumpulkan nama."}</p></div>`;
+      <p>${S.entries.length ? "Alhamdulillah, door prize selesai." : "Kembali ke daftar nama untuk mengisinya."}</p></div>`;
     return;
   }
   const n = Math.min(count, p.length);

@@ -42,9 +42,9 @@ Ada 2 kuis terpisah yang dimainkan berurutan di room yang sama: **Kuis 1 “Peng
 - Wajah harus disamarkan di dalam file fotonya, bukan oleh aplikasi (file di `public/media/` bisa dibuka siapa saja).
 
 ### 4. Undian door prize (terpisah dari kuis)
-- `/undian` = halaman peserta (isi nama), `/undian-host` = layar admin di proyektor (PIN sama, `ADMIN_PIN`).
-- Durable Object sendiri: `Doorprize` di `src/doorprize.js` (binding `DOORPRIZE`, migrasi `v2`), WebSocket di `/ws/undian`. File layar: `public/undian*.{html,js,css}`.
-- Alur: fase `daftar` (QR + nama masuk, admin bisa tambah nama manual untuk yang tanpa HP) → fase `undi` (pendaftaran ditutup). Satu nama per HP.
+- **Hanya admin yang mengakses undian**: `/undian-host` = layar admin di proyektor (PIN sama, `ADMIN_PIN`). Peserta hanya menonton; halaman peserta `/undian` dan QR-nya sudah dihapus atas permintaan user, dan `/ws/undian` menolak sambungan tanpa PIN.
+- Durable Object sendiri: `Doorprize` di `src/doorprize.js` (binding `DOORPRIZE`, migrasi `v2`), WebSocket di `/ws/undian`. File layar: `public/undian-host.{html,js}` dan `public/undian.css`.
+- Alur: fase `daftar` (admin mengisi nama: tombol “Tempel daftar nama” = satu nama per baris, nomor urut dibuang, nama kembar dilewati; atau tambah satu per satu) → fase `undi`. Nama maksimal 24 huruf.
 - Pemenang dipilih di server (acak kriptografis); layar hanya menganimasikan menuju nama itu. Satu-satunya cara undi: **balap unta** (semua nama yang belum menang ikut berlari). Admin memilih **1, 2, atau 3 pemenang** per balap (`draw{count}`; `draw.picks` urut juara). Cara lain (roda, koper, kartu, mancing, kurma, eliminasi) sudah dihapus atas permintaan user.
 - Tidak ada cara khusus hadiah utama: diundi dengan balap unta juga (1 pemenang).
 - Rencana acara: ±60 peserta, 20–22 door prize biasa, 1 hadiah utama.

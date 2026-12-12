@@ -1,14 +1,15 @@
 import { DurableObject } from "cloudflare:workers";
 
-// Undian door prize. Terpisah dari kuis: peserta mendaftarkan nama di /undian,
-// admin mengundi di /undian-host. Pemenang dipilih di server; layar hanya menganimasikan.
+// Undian door prize. Terpisah dari kuis. Hanya admin yang mengakses (/undian-host, PIN diperiksa
+// di src/index.js): admin mengisi daftar nama lalu mengundi; peserta menonton di proyektor.
+// Pemenang dipilih di server; layar hanya menganimasikan.
 const MAX_ENTRIES = 600;
 const MAX_PICKS = 3; // pemenang per satu kali balap unta
 
 function freshState() {
   return {
-    phase: "daftar", // daftar (pendaftaran dibuka) | undi (pendaftaran ditutup, pengundian)
-    entries: {},     // id -> { name, manual }
+    phase: "daftar", // daftar (admin menyusun daftar nama) | undi (pengundian)
+    entries: {},     // id -> { name }
     winners: [],     // { id, name, prize }
     gone: [],        // id yang sudah terpanggil tetapi tidak hadir (tidak diundi lagi)
     draw: null,      // { seq, picks: [{ id, name }] urut juara, prize, shown }
@@ -36,12 +37,9 @@ export class Doorprize extends DurableObject {
   }
 
   async fetch(request) {
-    const url = new URL(request.url);
-    const role = url.searchParams.get("role") === "host" ? "host" : "player";
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ role, id: null });
     this.sendTo(server);
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -56,39 +54,15 @@ export class Doorprize extends DurableObject {
   async webSocketMessage(ws, raw) {
     let msg;
     try { msg = JSON.parse(raw); } catch { return; }
-    const att = ws.deserializeAttachment() || {};
     const s = this.state;
 
-    if (att.role === "player") {
-      const id = String(msg.id || "").slice(0, 64);
-      if (!id || id.startsWith("m-")) return;
-      if (msg.t === "hello") {
-        ws.serializeAttachment({ role: "player", id });
-        this.sendTo(ws);
-        if (s.entries[id]) this.broadcastHosts();
-      } else if (msg.t === "join") {
-        const name = cleanName(msg.name);
-        if (!name) return;
-        ws.serializeAttachment({ role: "player", id });
-        if (s.entries[id]) {
-          if (s.phase === "daftar") s.entries[id].name = name;
-        } else if (s.phase === "daftar" && Object.keys(s.entries).length < MAX_ENTRIES) {
-          s.entries[id] = { name };
-        } else { this.sendTo(ws); return; }
-        await this.save();
-        this.broadcast();
-      }
-      return;
-    }
-
-    // host
     if (msg.t === "phase" && (msg.p === "daftar" || msg.p === "undi")) {
       if (s.draw && !s.draw.shown) return;
       s.phase = msg.p;
     } else if (msg.t === "add") {
       const name = cleanName(msg.name);
       if (!name || Object.keys(s.entries).length >= MAX_ENTRIES) return;
-      s.entries["m-" + crypto.randomUUID()] = { name, manual: true };
+      s.entries["m-" + crypto.randomUUID()] = { name };
     } else if (msg.t === "addMany" && Array.isArray(msg.names)) {
       // daftar nama ditempel admin; nama yang sudah ada (huruf besar/kecil diabaikan) dilewati
       const have = new Set(Object.values(s.entries).map((e) => e.name.toLowerCase()));
@@ -97,7 +71,7 @@ export class Doorprize extends DurableObject {
         const name = cleanName(raw);
         if (!name || have.has(name.toLowerCase()) || room <= 0) continue;
         have.add(name.toLowerCase());
-        s.entries["m-" + crypto.randomUUID()] = { name, manual: true };
+        s.entries["m-" + crypto.randomUUID()] = { name };
         room--;
       }
     } else if (msg.t === "remove" && s.entries[msg.id]) {
@@ -105,10 +79,6 @@ export class Doorprize extends DurableObject {
       delete s.entries[msg.id];
       s.gone = s.gone.filter((x) => x !== msg.id);
       s.winners = s.winners.filter((w) => w.id !== msg.id);
-      for (const w of this.ctx.getWebSockets()) {
-        const a = w.deserializeAttachment() || {};
-        if (a.role === "player" && a.id === msg.id) this.safeSend(w, { t: "kicked" });
-      }
     } else if (msg.t === "draw") {
       if (s.phase !== "undi" || (s.draw && !s.draw.shown)) return;
       const pool = this.eligibleIds();
@@ -145,62 +115,26 @@ export class Doorprize extends DurableObject {
     this.broadcast();
   }
 
-  async webSocketClose() { this.broadcastHosts(); }
-  async webSocketError() { this.broadcastHosts(); }
+  async webSocketClose() {}
+  async webSocketError() {}
 
   async save() { await this.ctx.storage.put("state", this.state); }
 
-  hostView() {
+  view() {
     const s = this.state;
-    const online = new Set();
-    for (const w of this.ctx.getWebSockets()) {
-      const a = w.deserializeAttachment() || {};
-      if (a.role === "player" && a.id) online.add(a.id);
-    }
     return {
       t: "state", role: "host", phase: s.phase,
-      entries: Object.entries(s.entries).map(([id, e]) => ({ id, name: e.name, manual: !!e.manual, online: online.has(id) })),
+      entries: Object.entries(s.entries).map(([id, e]) => ({ id, name: e.name })),
       winners: s.winners, gone: s.gone, draw: s.draw,
-    };
-  }
-
-  playerView(id) {
-    const s = this.state;
-    const e = id && s.entries[id];
-    const count = Object.keys(s.entries).length;
-    if (!e) return { t: "state", role: "player", joined: false, phase: s.phase, count };
-    const win = s.winners.find((w) => w.id === id);
-    const last = s.winners[s.winners.length - 1];
-    return {
-      t: "state", role: "player", joined: true, phase: s.phase, count, name: e.name,
-      status: win ? "win" : s.gone.includes(id) ? "gone" : "wait",
-      prize: win ? win.prize : "",
-      drawing: !!s.draw && !s.draw.shown,
-      lastWinner: last ? last.name : "",
     };
   }
 
   safeSend(ws, obj) { try { ws.send(JSON.stringify(obj)); } catch {} }
 
-  sendTo(ws) {
-    const a = ws.deserializeAttachment() || {};
-    this.safeSend(ws, a.role === "host" ? this.hostView() : this.playerView(a.id));
-  }
+  sendTo(ws) { this.safeSend(ws, this.view()); }
 
   broadcast() {
-    let host = null;
-    for (const w of this.ctx.getWebSockets()) {
-      const a = w.deserializeAttachment() || {};
-      if (a.role === "host") this.safeSend(w, host || (host = this.hostView()));
-      else this.safeSend(w, this.playerView(a.id));
-    }
-  }
-
-  broadcastHosts() {
-    const view = this.hostView();
-    for (const w of this.ctx.getWebSockets()) {
-      const a = w.deserializeAttachment() || {};
-      if (a.role === "host") this.safeSend(w, view);
-    }
+    const view = this.view();
+    for (const w of this.ctx.getWebSockets()) this.safeSend(w, view);
   }
 }
