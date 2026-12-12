@@ -12,7 +12,7 @@ Bahasa: Indonesia. Peserta banyak yang sudah sepuh → huruf besar, alur sederha
 - Warna pilihan jawaban: ▲ `#B5533C`, ◆ `#2E6FB0`, ● `#8F6B10`, ■ `#136A3E` (bentuk + warna, aman untuk buta warna)
 
 ## Yang sudah selesai
-Ada 2 kuis terpisah yang dimainkan berurutan di room yang sama: **Kuis 1 “Pengetahuan Umum”** (tebak istilah haji, 15 soal) dan **Kuis 2 “Pengetahuan Khusus”** (10 soal, isi masih placeholder). Di kode disebut “sesi”; di layar disebut “Kuis 1/Kuis 2”.
+Ada 2 kuis terpisah yang dimainkan berurutan di room yang sama: **Kuis 1 “Pengetahuan Umum”** (tebak istilah haji, 15 soal) dan **Kuis 2 “Pengetahuan Khusus”** (11 soal, semua kunci sudah final). Di kode disebut “sesi”; di layar disebut “Kuis 1/Kuis 2”.
 
 ### 1. Deck slide Sesi 1 “Pengetahuan Umum” (Claude Slides artifact)
 - Link: https://claude.ai/artifact/4M2DZA4CMDQTk12hAsZmYW
@@ -30,13 +30,15 @@ Ada 2 kuis terpisah yang dimainkan berurutan di room yang sama: **Kuis 1 “Peng
 - Repo: https://github.com/iwalislamuddin/kuis-haji-maghfirah (branch `main`).
 - **Domain `*.workers.dev` diblokir operator seluler di Indonesia.** Karena itu ada pintu masuk Cloudflare Pages di `pages/`: `pages/dist/_worker.js` meneruskan semua request (halaman, `/api`, `/ws`) ke Worker utama lewat service binding `KUIS`. Peserta memakai alamat `*.pages.dev`. Kalau Worker utama diganti nama, ubah juga `service` di `pages/wrangler.jsonc`.
 
-### 3. Sesi 2 “Pengetahuan Khusus” di aplikasi live quiz (kerangka, isi masih placeholder)
-- Soal ditulis tangan di `src/questions2.js` (10 soal; petunjuk pengisian ada di komentar atas file). Tidak lewat `tools/gen_q.py` dan belum ada deck slide-nya.
+### 3. Sesi 2 “Pengetahuan Khusus” di aplikasi live quiz (11 soal, foto + video + kunci sudah final)
+- Soal ditulis tangan di `src/questions2.js` (11 soal; petunjuk pengisian ada di komentar atas file). Tidak lewat `tools/gen_q.py` dan belum ada deck slide-nya.
 - Kuis 1 dan Kuis 2 **terpisah skor dan juaranya**, tetapi peserta tidak keluar room dan tidak daftar ulang. Daftar `SESSIONS` di `src/index.js`. Setelah soal terakhir Kuis 1: fase `podium` (lanjut hanya lewat tombol, bukan spasi) → `intermission` (hasil Kuis 1 disimpan di `state.results`, skor di-nol-kan) → soal Kuis 2 → `end`.
 - Tiap kuis **3 juara** (`WINNERS`), tampil sebagai podium. Peringkat sementara di antara soal 12 besar (`BOARD`, dua kolom). HP peserta yang juara mendapat tanda “Juara N”.
-- Tipe soal baru: teks pertanyaan (`text`), foto/video (`media`, tampil di proyektor saja), waktu khusus per soal (`time`). Video berhenti di detik `stopAt` dan lanjut saat jawaban dibuka. `srcReveal` = foto yang tampil saat jawaban dibuka.
+- Tipe soal baru: teks pertanyaan (`text`), foto/video (`media`, tampil di proyektor saja), waktu khusus per soal (`time`). `srcReveal` = foto yang tampil saat jawaban dibuka (nama file diberi akhiran acak agar tidak bisa ditebak).
+- **Alur soal video** (hanya kalau `media.kind: "video"` dan `src` terisi; satu file video utuh): fase `standby` (video siaga, waktu belum jalan) → admin Enter/▶ → fase `question` (video main sampai `stopAt` lalu berhenti; `qStart` = saat video berhenti, tombol HP baru muncul saat itu) → semua menjawab/waktu habis → fase `replay` (video dari awal, kunci belum dikirim, skor belum dihitung) → layar admin mengirim `vreveal` saat video sampai `stopAt` (cadangan: alarm DO) → `reveal`, video terus jalan sampai `endAt`/habis. Elemen `<video>` tidak dibuat ulang antar fase.
+- Media Kuis 2: sumber asli di `assets/photos/` (pic01–04 `-soal`/`-jawaban`, pic05 lokasi) dan `assets/1212.mp4`; hasil di `public/media/s2-*.jpg` dan `public/media/s2-v1-7c3e91b2.mp4`. Urutan: soal 1 tagline (dipindah ke depan karena backdrop pic04 memperlihatkan tagline), soal 2 siapa (pic01 = Ust. Hakimuddin), soal 3 video (berhenti di detik 11,2 setelah “… sholat Asar …”, kunci “di Raudhah”), soal 5 makanan (pic02 = Bakso), soal 7 lokasi (pic05 = Bukit Uhud), soal 8 siapa (pic03 = Ust. Aris Ahmad Jaya), soal 10 tulisan backdrop (pic04 = “Meraih Kemabruran Hakiki”).
 - File foto/video ditaruh di `public/media/`. Selama `media.src` masih `null`, layar menampilkan gambar placeholder.
-- Soal bertanda `todo: true` = pilihan/kunci masih sementara (lobi admin menampilkan peringatan). Yang masih menunggu user: foto + nama (soal 1 dan 7), video + pilihan kata (soal 2), foto + kunci lokasi (soal 5 dan 6). Kunci soal 9 (Ust. Ahmad Hatta) dan soal 10 (Amanah) sudah dikonfirmasi user.
+- Soal bertanda `todo: true` = pilihan/kunci masih sementara (lobi admin menampilkan peringatan). Saat ini tidak ada: semua pilihan dan kunci Kuis 2 diberikan user (12 Des 2026). Urutan pilihan soal 5 dan 10 diacak Claude agar posisi jawaban benar merata.
 - Wajah harus disamarkan di dalam file fotonya, bukan oleh aplikasi (file di `public/media/` bisa dibuka siapa saja).
 
 ### 4. Undian door prize (terpisah dari kuis)
@@ -52,7 +54,7 @@ Ada 2 kuis terpisah yang dimainkan berurutan di room yang sama: **Kuis 1 “Peng
 - `tools/make.py`: ikon SVG rebus (dict `ICON`), daftar soal `PUZ` (id, simbol, jawaban, catatan), dan generator file deck → `deck/project/`.
 - `tools/gen_q.py`: memakai `make.py`, menambahkan 4 pilihan ganda (`OPTS`, jawaban benar selalu elemen pertama di sumber), lalu menulis `src/questions.js`. Posisi jawaban benar diseimbangkan dengan seed tetap.
 - Ubah soal → edit `tools/make.py`/`tools/gen_q.py` → jalankan `python3 tools/gen_q.py` (sekaligus menulis ulang deck dan `questions.js`). Di Windows: `PYTHONUTF8=1 python tools/gen_q.py`.
-- Soal yang dicoret didaftar di `HAPUS` (`tools/make.py`), disaring setelah pengacakan agar urutan soal lain tetap.
+- Urutan soal Kuis 1 ditulis tangan di `URUTAN` (`tools/make.py`), tidak diacak. Soal yang tidak ada di `URUTAN` = dicoret (Haji Mabrur, Tanah Suci, Miqat).
 - Koreksi penting: huruf S-S-P-Z-H = **Rukun Islam** (bukan Rukun Iman seperti di draf awal user).
 
 ## Rencana berikutnya (belum dikerjakan)

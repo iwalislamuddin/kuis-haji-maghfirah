@@ -50,21 +50,37 @@ function mediaHtml(m) {
   return `<div class="media"><img src="${esc(m.src)}" alt=""></div>`;
 }
 
-// Video: saat soal tampil, putar sampai detik stopAt lalu berhenti. Saat jawaban dibuka, lanjutkan.
+// Soal video. standby: siaga di detik start. question: putar sampai stopAt lalu berhenti.
+// replay: putar ulang dari start; di stopAt kirim tanda ke server agar kunci dibuka, video terus jalan.
+let vidTimer = 0;
 function runVideo(m) {
   const v = $("vid");
+  clearInterval(vidTimer);
   if (!v) return;
-  const stop = Number(m.stopAt) || 0, start = Number(m.start) || 0;
+  const stop = Number(m.stopAt) || 0, start = Number(m.start) || 0, end = Number(m.endAt) || 0;
+  const phase = S.phase, qi = S.qIndex;
+  const play = () => v.play().catch(() => { v.controls = true; });
+  const until = (t, fn) => {
+    vidTimer = setInterval(() => {
+      if (!v.isConnected) return clearInterval(vidTimer);
+      if (v.currentTime >= t || v.ended) { clearInterval(vidTimer); fn(); }
+    }, 40);
+  };
+  const toEnd = () => { if (end > stop) until(end, () => v.pause()); };
   const go = () => {
-    v.currentTime = m.reveal ? Math.max(start, stop - 2) : start;
-    v.play().catch(() => { v.controls = true; });
-    if (m.reveal || !stop) return;
-    const watch = () => {
-      if (!v.isConnected) return;
-      if (v.currentTime >= stop) { v.pause(); return; }
-      requestAnimationFrame(watch);
-    };
-    watch();
+    if (phase === "standby") { v.pause(); v.currentTime = start; }
+    else if (phase === "question") {
+      if (!stop || conn.now() >= S.qStart) { v.pause(); if (stop) v.currentTime = stop; return; } // mis. halaman dimuat ulang
+      v.currentTime = start; play();
+      until(stop, () => v.pause());
+    } else if (phase === "replay") {
+      v.currentTime = start; play();
+      until(stop, () => send("vreveal", { q: qi }));
+    } else {
+      // jawaban dibuka: kalau sedang berjalan (dari replay) biarkan; kalau tidak, lanjut dari sedikit sebelum stopAt
+      if (v.paused || v.ended) { v.currentTime = Math.max(start, stop - 2); play(); }
+      toEnd();
+    }
   };
   if (v.readyState >= 1) go(); else v.addEventListener("loadedmetadata", go, { once: true });
 }
@@ -102,19 +118,32 @@ function render() {
       <button class="btn" id="go">Mulai kuis ▸</button>`;
     $("tl").onchange = (e) => send("time", { s: +e.target.value });
     $("go").onclick = primary;
-  } else if (S.phase === "question" || S.phase === "reveal") {
+  } else if (["standby", "question", "replay", "reveal"].includes(S.phase)) {
     const q = S.question, rev = S.phase === "reveal";
-    main.innerHTML = `<div class="q ${rev ? "small" : ""}">
-      ${q.text ? `<h2 class="qtext${q.media ? "" : " solo"}">${esc(q.text)}</h2>` : ""}
-      ${q.rebus ? `<div class="rebus">${q.rebus}</div>` : ""}
-      ${mediaHtml(q.media)}
-      ${rev ? `<p class="answerline"><span class="badge" style="font-size:4vh;padding:.5vh 3vh">${esc(q.answer)}</span>${q.todo ? ` <span class="warn">(kunci sementara)</span>` : ""}${q.note ? `<br><span style="display:inline-block;margin-top:1.2vh">${esc(q.note)}</span>` : ""}</p>` : ""}
-      ${optsHtml(q, rev, S.counts || [])}
-    </div>`;
+    const head = `${q.text ? `<h2 class="qtext${q.media ? "" : " solo"}">${esc(q.text)}</h2>` : ""}
+      ${q.rebus ? `<div class="rebus">${q.rebus}</div>` : ""}`;
+    const tail = `${rev ? `<p class="answerline"><span class="badge" style="font-size:4vh;padding:.5vh 3vh">${esc(q.answer)}</span>${q.todo ? ` <span class="warn">(kunci sementara)</span>` : ""}${q.note ? `<br><span style="display:inline-block;margin-top:1.2vh">${esc(q.note)}</span>` : ""}</p>` : ""}
+      ${optsHtml(q, rev, S.counts || [])}`;
+    const qEl = main.querySelector(".q"), vid = $("vid");
+    if (vid && qEl && +qEl.dataset.q === S.qIndex) {
+      // soal video yang sama: elemen video dibiarkan di tempatnya supaya tidak terputus
+      const med = vid.parentNode;
+      [...qEl.children].forEach((c) => { if (c !== med) c.remove(); });
+      med.insertAdjacentHTML("beforebegin", head);
+      med.insertAdjacentHTML("afterend", tail);
+      qEl.classList.toggle("small", rev);
+    } else {
+      main.innerHTML = `<div class="q ${rev ? "small" : ""}" data-q="${S.qIndex}">${head}${mediaHtml(q.media)}${tail}</div>`;
+    }
     if (q.media) runVideo(q.media);
+    if ($("vid")) $("vid").onclick = () => { if (S.phase === "standby") primary(); };
     main.querySelectorAll(".tt").forEach((el) => { if (el.textContent.length > 4) el.classList.add("long"); });
     const last = S.isLast;
-    foot.innerHTML = rev
+    foot.innerHTML = S.phase === "standby"
+      ? `<span class="hint">Enter / Spasi untuk memutar video. Waktu menjawab mulai saat video berhenti.</span><button class="btn" id="go">▶ Putar video</button>`
+      : S.phase === "replay"
+      ? `<span class="hint">Video diputar ulang · jawaban muncul di detik pertanyaan</span><button class="btn ghost" id="go">Buka jawaban sekarang</button>`
+      : rev
       ? `<span class="hint">Spasi / → untuk lanjut</span><button class="btn" id="go">${last ? `Lihat juara Kuis ${S.session + 1} ▸` : "Lihat peringkat ▸"}</button>`
       : `<span class="hint">Jawaban terbuka otomatis saat waktu habis atau semua sudah menjawab</span><button class="btn ghost" id="go">Buka jawaban sekarang</button>`;
     $("go").onclick = primary;
@@ -167,8 +196,8 @@ function update() {
   } else if (S.phase === "question") {
     $("stat").innerHTML = `<span>Kuis ${S.session + 1} · Soal ${S.num}/${S.total}</span><span>${S.answered}/${S.online} menjawab</span><span class="timer f" id="timer"></span>`;
     tick();
-  } else if (S.phase === "reveal") {
-    $("stat").innerHTML = `<span>Kuis ${S.session + 1} · Soal ${S.num}/${S.total}</span><span>${S.answered} menjawab</span>`;
+  } else if (S.phase === "reveal" || S.phase === "replay" || S.phase === "standby") {
+    $("stat").innerHTML = `<span>Kuis ${S.session + 1} · Soal ${S.num}/${S.total}</span>${S.phase === "standby" ? "" : `<span>${S.answered} menjawab</span>`}`;
   } else {
     $("stat").innerHTML = S.phase === "leaderboard" ? `<span>Kuis ${S.session + 1} · selesai ${S.num}/${S.total} soal</span>` : "";
   }

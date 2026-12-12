@@ -131,11 +131,13 @@ function foot(state) {
   const f = $("foot");
   if (state === "daftar") {
     f.innerHTML = `<span class="left"><input type="text" id="add" maxlength="24" placeholder="Tambah nama (tanpa HP)"><button class="btn ghost sm" id="addb">＋ Tambah</button>
+      <button class="btn ghost sm" id="bulk">📋 Tempel daftar nama</button>
       <button class="btn danger sm" id="reset">Kosongkan</button></span>
       <button class="btn" id="go">Tutup pendaftaran &amp; mulai undian ▸</button>`;
     const add = () => { const v = $("add").value.trim(); if (v) { send("add", { name: v }); $("add").value = ""; } $("add").focus(); };
     $("addb").onclick = add;
     $("add").onkeydown = (e) => { if (e.key === "Enter") add(); };
+    $("bulk").onclick = openBulk;
     $("reset").onclick = () => confirm("Hapus SEMUA nama dan pemenang?") && send("reset", { keepNames: false });
     $("go").onclick = () => send("phase", { p: "undi" });
   } else if (state === "ready") {
@@ -163,6 +165,56 @@ function foot(state) {
       confirm(`${b.dataset.nm} tidak hadir? Hadiahnya hangus, namanya dicoret dan tidak diundi lagi.`) && send("void", { id: b.dataset.id }));
     $("go").onclick = () => send("clear");
   }
+}
+
+// ---------- tempel daftar nama (peserta tidak perlu mendaftar sendiri) ----------
+const NAME_MAX = 24; // sama dengan batas di server
+// Satu nama per baris; nomor urut di depan ("1. ", "2) ") dibuang. Nama kembar dan yang sudah terdaftar dilewati.
+function parseNames(text) {
+  const have = new Set(S.entries.map((e) => e.name.toLowerCase()));
+  const names = [], skipped = [], cut = [];
+  for (const line of text.split(/\r?\n/)) {
+    const full = line.replace(/^\s*\d+\s*[.)\-:]?\s+/, "").trim().replace(/\s+/g, " ");
+    if (!full) continue;
+    const name = full.slice(0, NAME_MAX).trim();
+    if (have.has(name.toLowerCase())) { skipped.push(full); continue; }
+    have.add(name.toLowerCase());
+    names.push(name);
+    if (full.length > NAME_MAX) cut.push(name);
+  }
+  return { names, skipped, cut };
+}
+
+function openBulk() {
+  let d = $("bulkDlg");
+  if (!d) {
+    d = document.createElement("dialog");
+    d.id = "bulkDlg"; d.className = "bulk";
+    d.innerHTML = `<h3 class="f">Tempel daftar nama</h3>
+      <p>Satu nama per baris. Boleh langsung disalin dari Excel atau WhatsApp; nomor urut di depan dibuang otomatis.</p>
+      <textarea id="bulkTxt" spellcheck="false" placeholder="H. Ahmad Fauzi&#10;Hj. Siti Aminah&#10;…"></textarea>
+      <p id="bulkInfo" class="info"></p>
+      <div class="row"><button class="btn ghost sm" id="bulkNo">Batal</button><button class="btn" id="bulkOk">Masukkan</button></div>`;
+    document.body.appendChild(d);
+    const info = () => {
+      const r = parseNames($("bulkTxt").value);
+      $("bulkOk").disabled = !r.names.length;
+      $("bulkOk").textContent = r.names.length ? `Masukkan ${r.names.length} nama` : "Masukkan";
+      $("bulkInfo").innerHTML = [
+        r.skipped.length ? `Dilewati karena kembar/sudah ada (${r.skipped.length}): ${esc(r.skipped.join(", "))}` : "",
+        r.cut.length ? `Dipotong menjadi ${NAME_MAX} huruf (${r.cut.length}): ${esc(r.cut.join(", "))}` : "",
+      ].filter(Boolean).join("<br>");
+      return r;
+    };
+    $("bulkTxt").oninput = info;
+    $("bulkNo").onclick = () => d.close();
+    $("bulkOk").onclick = () => { const r = info(); if (r.names.length) send("addMany", { names: r.names }); d.close(); };
+    d.info = info;
+  }
+  $("bulkTxt").value = "";
+  d.info();
+  d.showModal();
+  $("bulkTxt").focus();
 }
 
 // ---------- layar siap ----------

@@ -2,7 +2,7 @@ const $ = (id) => document.getElementById(id);
 let id = localStorage.getItem("pid");
 if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()); localStorage.setItem("pid", id); }
 let name = localStorage.getItem("pname") || "";
-let S = null, renderedKey = "", joinedOnce = false;
+let S = null, renderedKey = "", joinedOnce = false, waitTimer = 0;
 
 
 const conn = connect({ role: "player" }, onState, (up) => $("conn").classList.toggle("hidden", up));
@@ -38,7 +38,17 @@ function onState(m) {
 
 function render() {
   const main = $("main");
-  if (S.phase === "lobby") {
+  clearTimeout(waitTimer);
+  const watch = (h, p) => `<div class="center"><div class="big ok">▶</div><h1>${h}</h1>${S.text ? `<p class="ptext">${esc(S.text)}</p>` : ""}<p>${p}</p></div>`;
+  if (S.phase === "standby") {
+    main.innerHTML = watch("Lihat video di layar", "Pilihan jawaban muncul di sini setelah video berhenti.");
+  } else if (S.phase === "replay") {
+    main.innerHTML = watch("Video diputar ulang", "Jawaban segera dibuka. Lihat layar…");
+  } else if (S.phase === "question" && S.answered === null && S.qStart - conn.now() > 1500) {
+    // soal video: tombol jawaban baru muncul saat video berhenti
+    main.innerHTML = watch("Lihat video di layar", "Pilihan jawaban muncul di sini setelah video berhenti.");
+    waitTimer = setTimeout(render, S.qStart - conn.now());
+  } else if (S.phase === "lobby") {
     main.innerHTML = `<div class="center"><div class="big ok">✓</div><h1>Sudah bergabung!</h1>
       <p>Lihat nama Bapak/Ibu di layar.<br>Tunggu admin memulai kuis.</p>
       <button class="btn ghost" id="chg" style="width:auto;font-size:16px;margin-top:20px">Ganti nama</button></div>`;

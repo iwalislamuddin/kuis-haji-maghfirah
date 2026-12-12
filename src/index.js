@@ -24,6 +24,10 @@ function locate(i) {
   return { session: SESSIONS.length - 1, num: 0, total: 0 };
 }
 
+// Soal video (ada file videonya): lewat fase standby dan replay. Lihat catatan di questions2.js.
+const hasClip = (q) => !!(q && q.media && q.media.kind === "video" && q.media.src);
+const clipMs = (q) => Math.max(0, (Number(q.media.stopAt) || 0) - (Number(q.media.start) || 0)) * 1000;
+
 const ROOM = "reuni-haji-2023";
 const DEFAULT_TIME = 20; // detik per soal
 
@@ -54,7 +58,7 @@ export default {
 
 function freshState() {
   return {
-    phase: "lobby", // lobby | question | reveal | leaderboard | podium (juara kuis) | intermission | end (juara kuis terakhir)
+    phase: "lobby", // lobby | standby (video siaga) | question | replay (video diputar ulang) | reveal | leaderboard | podium (juara kuis) | intermission | end (juara kuis terakhir)
     qIndex: -1,
     qStart: 0,
     qEnd: 0,
@@ -110,7 +114,7 @@ export class Room extends DurableObject {
         const name = String(msg.name || "").trim().replace(/\s+/g, " ").slice(0, 24);
         if (!id || !name) return;
         // firstQ: soal pertama yang masih bisa diikuti (untuk peserta yang datang terlambat)
-        const firstQ = s.phase === "question" ? s.qIndex : s.qIndex + 1;
+        const firstQ = s.phase === "question" || s.phase === "standby" ? s.qIndex : s.qIndex + 1;
         if (!s.players[id]) s.players[id] = { name, score: 0, last: null, firstQ };
         else s.players[id].name = name;
         ws.serializeAttachment({ role: "player", id });
@@ -121,7 +125,7 @@ export class Room extends DurableObject {
         const choice = Number(msg.choice);
         if (!Number.isInteger(choice) || choice < 0 || choice >= this.qs[s.qIndex].options.length) return;
         const now = Date.now();
-        if (now > s.qEnd + 500) return;
+        if (now > s.qEnd + 500 || now < s.qStart - 500) return;
         const q = this.qs[s.qIndex];
         const correct = choice === q.correct;
         const frac = Math.min(1, Math.max(0, (now - s.qStart) / (s.qEnd - s.qStart)));
@@ -129,7 +133,7 @@ export class Room extends DurableObject {
         s.answers[att.id] = { choice, points };
         await this.save();
         if (this.connectedPlayerIds().every((id) => s.answers[id])) {
-          await this.reveal();
+          await this.closeQuestion();
         } else {
           this.broadcast();
         }
@@ -139,7 +143,7 @@ export class Room extends DurableObject {
 
     // host
     if (msg.t === "next") await this.next();
-    else if (msg.t === "reveal" && s.phase === "question") await this.reveal();
+    else if (msg.t === "vreveal" && s.phase === "replay" && msg.q === s.qIndex) await this.reveal();
     else if (msg.t === "time") {
       const t = Math.round(Number(msg.s));
       if (t >= 5 && t <= 120) { s.timeLimit = t; await this.save(); this.broadcast(); }
@@ -181,14 +185,22 @@ export class Room extends DurableObject {
     } else if (s.phase === "lobby" || s.phase === "leaderboard" || s.phase === "intermission") {
       if (s.qIndex + 1 >= this.qs.length) return;
       s.qIndex += 1;
-      s.phase = "question";
       s.answers = {};
-      s.qStart = Date.now() + 800; // beri jeda kecil agar semua layar siap
-      s.qEnd = s.qStart + (this.qs[s.qIndex].time || s.timeLimit) * 1000;
-      await this.save();
-      await this.ctx.storage.setAlarm(s.qEnd + 300);
-      this.broadcast();
+      if (hasClip(this.qs[s.qIndex])) {
+        // soal video: siaga dulu, waktu belum berjalan sampai admin memutar video
+        s.phase = "standby";
+        s.qStart = s.qEnd = 0;
+        await this.save();
+        this.broadcast();
+      } else {
+        await this.startQuestion(0);
+      }
+    } else if (s.phase === "standby") {
+      // video diputar sekarang; hitung mundur mulai saat video berhenti di detik pertanyaan
+      await this.startQuestion(clipMs(this.qs[s.qIndex]));
     } else if (s.phase === "question") {
+      await this.closeQuestion();
+    } else if (s.phase === "replay") {
       await this.reveal();
     } else if (s.phase === "reveal") {
       // soal terakhir sebuah kuis langsung ke podium juaranya
@@ -199,9 +211,32 @@ export class Room extends DurableObject {
     }
   }
 
-  async reveal() {
+  async startQuestion(lead) {
+    const s = this.state;
+    s.phase = "question";
+    s.qStart = Date.now() + 800 + lead; // beri jeda kecil agar semua layar siap
+    s.qEnd = s.qStart + (this.qs[s.qIndex].time || s.timeLimit) * 1000;
+    await this.save();
+    await this.ctx.storage.setAlarm(s.qEnd + 300);
+    this.broadcast();
+  }
+
+  // Jawaban ditutup. Soal video: putar ulang dulu, kunci dibuka saat video sampai di detik pertanyaan.
+  async closeQuestion() {
     const s = this.state;
     if (s.phase !== "question") return;
+    const q = this.qs[s.qIndex];
+    if (!hasClip(q)) return this.reveal();
+    s.phase = "replay";
+    await this.save();
+    // cadangan kalau layar admin tidak mengirim tanda (mis. tab tertutup)
+    await this.ctx.storage.setAlarm(Date.now() + clipMs(q) + 20000);
+    this.broadcast();
+  }
+
+  async reveal() {
+    const s = this.state;
+    if (s.phase !== "question" && s.phase !== "replay") return;
     await this.ctx.storage.deleteAlarm();
     for (const [id, p] of Object.entries(s.players)) {
       const a = s.answers[id];
@@ -214,7 +249,8 @@ export class Room extends DurableObject {
   }
 
   async alarm() {
-    if (this.state.phase === "question") await this.reveal();
+    if (this.state.phase === "question") await this.closeQuestion();
+    else if (this.state.phase === "replay") await this.reveal();
   }
 
   async webSocketClose(ws) {
@@ -261,10 +297,10 @@ export class Room extends DurableObject {
     };
     if (q && s.phase !== "lobby") {
       view.question = { rebus: q.rebus, text: q.text, options: q.options, todo: !!q.todo };
-      const reveal = s.phase !== "question";
+      const reveal = !["standby", "question", "replay"].includes(s.phase);
       if (q.media) {
         const { srcReveal, ...m } = q.media;
-        view.question.media = { ...m, src: (reveal && srcReveal) || m.src, reveal };
+        view.question.media = { ...m, src: (reveal && srcReveal) || m.src, reveal, clip: hasClip(q) };
       }
       if (reveal) {
         view.question.correct = q.correct;
@@ -298,7 +334,7 @@ export class Room extends DurableObject {
       qStart: s.qStart, qEnd: s.qEnd,
       answered: s.phase === "question" ? (s.answers[id] ? s.answers[id].choice : null) : null,
     };
-    if (q && (s.phase === "question" || s.phase === "reveal")) { view.options = q.options; view.text = q.text; }
+    if (q && ["standby", "question", "replay", "reveal"].includes(s.phase)) { view.options = q.options; view.text = q.text; }
     if (q && s.phase === "reveal") {
       view.correct = q.correct;
       view.answer = q.answer;

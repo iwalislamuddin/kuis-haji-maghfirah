@@ -89,6 +89,17 @@ export class Doorprize extends DurableObject {
       const name = cleanName(msg.name);
       if (!name || Object.keys(s.entries).length >= MAX_ENTRIES) return;
       s.entries["m-" + crypto.randomUUID()] = { name, manual: true };
+    } else if (msg.t === "addMany" && Array.isArray(msg.names)) {
+      // daftar nama ditempel admin; nama yang sudah ada (huruf besar/kecil diabaikan) dilewati
+      const have = new Set(Object.values(s.entries).map((e) => e.name.toLowerCase()));
+      let room = MAX_ENTRIES - Object.keys(s.entries).length;
+      for (const raw of msg.names.slice(0, MAX_ENTRIES)) {
+        const name = cleanName(raw);
+        if (!name || have.has(name.toLowerCase()) || room <= 0) continue;
+        have.add(name.toLowerCase());
+        s.entries["m-" + crypto.randomUUID()] = { name, manual: true };
+        room--;
+      }
     } else if (msg.t === "remove" && s.entries[msg.id]) {
       if (s.draw && s.draw.picks.some((p) => p.id === msg.id)) return;
       delete s.entries[msg.id];
